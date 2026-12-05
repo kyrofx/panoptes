@@ -40,6 +40,17 @@ A feature is done when it works in the demo, the server part is written down in 
 - `codeql.yml`: CodeQL for Swift and for the workflows. Runs only when the repository variable `CODE_SCANNING` is `true` (a private repo needs GitHub Code Security).
 - Secrets (App Store Connect API key, optional signing certificate) are set by the owner with `gh secret set`. Never write them into the repo. Pin every action to a full commit SHA; Dependabot keeps the pins current.
 
+## Accounts and deployment
+
+Where everything outside the repo lives. Identifiers only; secret values are kept by the owner.
+
+- **Aegis** (auth.kyro.dog, repo `REDACTED`, Railway service REDACTED): public client "KyroNET Panoptes" (ID in `AppConfig.clientID`), first-party, PKCE, 90-day refresh tokens. Railway variable `OIDC_RESOURCE_SERVERS` lists `https://panoptes.kyro.dog`; any other resource indicator gets `invalid_target`.
+- **Apple** (team `REDACTED`): App ID `dog.kyro.panoptes` with iCloud container `iCloud.dog.kyro.panoptes` and push. The widget extension has no capabilities, so automatic signing covers it. App Store Connect app "KyroNET Panoptes" ("Panoptes" was taken). CI signs with the team API key `REDACTED` (Admin role, GitHub secrets `ASC_*`).
+- **APNs**: key "Panoptes Push" (`REDACTED`), production environment, topic-specific to `dog.kyro.panoptes`. TestFlight and App Store builds use production APNs; Debug builds run from Xcode register sandbox tokens, which this key cannot reach, so they get no pushes.
+- **Server**: Dokploy at REDACTED, project "services", application "panoptes". Source is this repo's `main` through the Dokploy GitHub App; it redeploys only when `server/**` or `docs/share-viewer.*` change. Dockerfile `server/Dockerfile`, build context the repo root. Named volume `panoptes-data` at `/data` (SQLite). Domain `panoptes.kyro.dog`, container port 8080, HTTP with no certificate.
+- **DNS and TLS**: `panoptes.kyro.dog` is a proxied CNAME (zone kyro.dog) to the Cloudflare tunnel `REDACTED`, whose catch-all routes to Dokploy's Traefik. Cloudflare terminates TLS. Do not turn on HTTPS or a redirect for the domain in Dokploy: behind the tunnel it loops.
+- **Server environment** (Dokploy, Environment tab): `OIDC_CLIENT_IDS` (the Aegis client ID), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_ENV=production`, and the secret `APNS_KEY_P8` (base64 of the .p8), set by the owner. Defaults for the rest are in `server/src/config.ts`. "Create Environment File" is off so secrets never enter the build context.
+
 ## Commit
 
 Only when the owner asks. Author `kyrofx <me@kyro.dog>`. Plain messages, no emojis, no AI attribution, no `Co-Authored-By`.

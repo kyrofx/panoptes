@@ -91,5 +91,6 @@ Full design: [docs/SECURITY.md](../docs/SECURITY.md).
 | 2026-12-04 | Cloudflare: TLS 1.3 on (1.2 still allowed zone-wide), SSL mode Full (strict). Recommended: TLS 1.3 minimum for panoptes.kyro.dog | Owner (settings), assumed (recommendation) |
 | 2026-12-04 | The app asks Aegis for audience-bound tokens with RFC 8707 resource indicators: one for `https://panoptes.kyro.dog`, one for the Aegis account API | Assumed |
 | 2026-12-04 | Aegis is the source of truth for name, username, bio and photo. The app reads and edits them through Aegis's account API (`/api/account`, scope `profile:write`), never through the Panoptes server | Owner |
-| 2026-12-04 | Source in a private GitHub repo, `kyrofx/panoptes`. Nothing is pushed until the owner's external security review is done | Owner |
+| 2026-12-04 | Source in a private GitHub repo, `kyrofx/panoptes`, pushed at the owner's request on 2026-12-04 | Owner |
 | 2026-12-04 | CI with plain `xcodebuild` and an App Store Connect API key (no fastlane): build and test on every push and PR, CodeQL, Dependabot for Actions; tagged releases archive, upload to TestFlight and can submit for review | Owner |
+| 2026-12-05 | Export compliance: `ITSAppUsesNonExemptEncryption` is `false`. The app uses only Apple's built-in encryption (CryptoKit, system TLS). With `true`, App Store Connect rejects uploads that have no `ITSEncryptionExportComplianceCode` | Owner |
