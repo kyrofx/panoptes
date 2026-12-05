@@ -119,7 +119,7 @@ The app adds the link key to the URL fragment: `https://panoptes.kyro.dog/s/AB12
 { "nonce": "base64 12 bytes", "ciphertext": "base64" }   // AES-256-GCM, associated data = UTF-8 "panoptes.v1.share" followed by the link code (CODE)
 ```
 
-The viewer page fetches `GET /s/{code}/location` (no auth, rate limited, `Cache-Control: no-store`) and decrypts in the browser with WebCrypto. The plaintext is `{"name","latitude","longitude","horizontalAccuracy","timestamp"}`. A reference viewer is in [share-viewer.html](share-viewer.html); serve it with a strict CSP (`default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data: https://*.openstreetmap.org`) and no third-party scripts.
+The viewer page fetches `GET /s/{code}/location` (no auth, rate limited, `Cache-Control: no-store`) and decrypts in the browser with WebCrypto. The plaintext is `{"name","latitude","longitude","horizontalAccuracy","timestamp"}`. A reference viewer is in [share-viewer.html](share-viewer.html), [share-viewer.js](share-viewer.js) and [share-viewer.css](share-viewer.css). Serve them from the same origin with `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and no third-party scripts: anything that runs on that page can read the key.
 
 ### Transport
 

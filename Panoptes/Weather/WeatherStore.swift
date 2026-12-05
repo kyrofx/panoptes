@@ -163,8 +163,10 @@ final class WeatherStore {
     // MARK: National Weather Service fallback (api.weather.gov, no key)
 
     private func loadNWS(_ location: CLLocation) async {
-        let lat = String(format: "%.4f", location.coordinate.latitude)
-        let lon = String(format: "%.4f", location.coordinate.longitude)
+        // ~1 km precision: enough for the NWS 2.5 km forecast grid and alert zones, without
+        // telling a third party exactly where the user is.
+        let lat = String(format: "%.2f", location.coordinate.latitude)
+        let lon = String(format: "%.2f", location.coordinate.longitude)
         struct Point: Decodable { struct P: Decodable { let forecastHourly: URL }; let properties: P }
         struct Hourly: Decodable {
             struct P: Decodable { let periods: [Period] }
