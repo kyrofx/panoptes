@@ -153,6 +153,8 @@ final class AppModel {
     private func handle(_ fix: CLLocation) {
         // Transit: bus-ride detection, get-off reminders and parking memory see every fix.
         transit.handle(fix, activity: device.activity)
+        // Don't let iOS pause updates at a stop mid-trip: the get-off reminder and ride progress need them.
+        location.keepsUpdatesRunning = transit.currentRide != nil || transit.reminders.getOff != nil
         // While riding a detected Blacksburg Transit bus, record `.transit`, not CoreMotion's "automotive".
         let activity: MotionActivity = transit.currentRide != nil ? .transit : device.activity
         history.record(fix, activity: activity, batteryLevel: device.batteryLevel)

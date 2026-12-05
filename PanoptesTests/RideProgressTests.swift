@@ -44,4 +44,28 @@ struct RideProgressTests {
         #expect(reminder.stopID == "D")
         #expect(reminder.notifiedAt == nil)
     }
+
+    private func notified(approached: Bool?, at date: Date) -> GetOffReminder {
+        GetOffReminder(
+            stopID: "D", stopName: "Squires", routeID: "HDG", previousStopID: "C", createdAt: date,
+            isArmed: true, notifiedAt: date, approachedAfterNotifying: approached)
+    }
+
+    @Test func aLongLastStretchKeepsTheReminder() {
+        // Notified at the stop before, still 900 m out: not past it yet.
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(!TransitReminders.isDone(notified(approached: nil, at: now), distance: 900, now: now))
+    }
+
+    @Test func ridingPastTheStopClearsIt() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(TransitReminders.isDone(notified(approached: true, at: now), distance: 600, now: now))
+        #expect(!TransitReminders.isDone(notified(approached: true, at: now), distance: 200, now: now))
+    }
+
+    @Test func notifiedRemindersExpire() {
+        let then = Date(timeIntervalSince1970: 1_000_000)
+        let later = then.addingTimeInterval(31 * 60)
+        #expect(TransitReminders.isDone(notified(approached: nil, at: then), distance: 900, now: later))
+    }
 }

@@ -90,6 +90,16 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     ///   significant-change monitoring, or opening the app, starts them again.
     private enum Mode { case off, live, standard }
 
+    /// Set while a bus ride or get-off reminder is active: standard updates don't pause
+    /// automatically then, since a pause only ends at a significant-change wakeup (~500 m later).
+    @ObservationIgnored var keepsUpdatesRunning = false {
+        didSet {
+            guard keepsUpdatesRunning != oldValue else { return }
+            manager.pausesLocationUpdatesAutomatically = !keepsUpdatesRunning
+            if keepsUpdatesRunning { resumeIfPaused() }
+        }
+    }
+
     @ObservationIgnored private var mode: Mode = .off
     @ObservationIgnored private var isPaused = false
     @ObservationIgnored private var generation = 0
@@ -110,7 +120,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         case .standard:
             manager.allowsBackgroundLocationUpdates = true
             manager.showsBackgroundLocationIndicator = false
-            manager.pausesLocationUpdatesAutomatically = true
+            manager.pausesLocationUpdatesAutomatically = !keepsUpdatesRunning
             manager.activityType = .other
             manager.desiredAccuracy = kCLLocationAccuracyBest
             manager.distanceFilter = kCLDistanceFilterNone
@@ -178,16 +188,40 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
     }
 
-    /// A single fresh fix, used for "find my device" style requests.
-    func requestFreshLocation() async -> CLLocation? {
-        do {
-            for try await update in CLLocationUpdate.liveUpdates(.default) {
-                if let location = update.location, location.timestamp.timeIntervalSinceNow > -10 {
-                    return location
-                }
+    /// A single fresh fix (no older than 10 s), used for "find my device" style requests, which can
+    /// arrive while Panoptes is closed. Gives up after `timeout` and returns the last known fix.
+    func requestFreshLocation(timeout: Duration = .seconds(15)) async -> CLLocation? {
+        let requestedAt = Date.now
+        if mode == .standard {
+            // Updates are already running (or paused): wait for the next one. liveUpdates wouldn't
+            // deliver here while closed, since no background activity session is held.
+            resumeIfPaused()
+            let clock = ContinuousClock()
+            let deadline = clock.now + timeout
+            while clock.now < deadline {
+                if let location, location.timestamp.timeIntervalSince(requestedAt) > -10 { return location }
+                try? await Task.sleep(for: .milliseconds(250))
             }
-        } catch {}
-        return location
+            return location
+        }
+        let fresh = await withTaskGroup(of: CLLocation?.self) { group in
+            group.addTask {
+                do {
+                    for try await update in CLLocationUpdate.liveUpdates(.default) {
+                        if let fix = update.location, fix.timestamp.timeIntervalSinceNow > -10 { return fix }
+                    }
+                } catch {}
+                return nil
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        return fresh ?? location
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

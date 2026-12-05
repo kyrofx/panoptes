@@ -17,6 +17,9 @@ nonisolated struct GetOffReminder: Codable, Hashable, Sendable {
     /// destination, until the ride ends or the user is well past the stop. Optional so reminders
     /// stored before it existed still decode.
     var notifiedAt: Date?
+    /// The user came within `getOffDistance` of the stop after the notification. Only then does
+    /// moving away mean they passed it: the stop before can be farther than that.
+    var approachedAfterNotifying: Bool?
 }
 
 /// "Remind me when to leave" for one departure from a stop.
@@ -49,11 +52,11 @@ final class TransitReminders {
     static let getOffDistance: CLLocationDistance = 300
     /// ...or this close to the stop before it.
     static let previousStopRadius: CLLocationDistance = 40
-    /// After notifying, forget the reminder once this far from the stop (got off and walked
-    /// away, or rode past it)...
-    static let passedDistance: CLLocationDistance = 500
-    /// ...or this long after notifying.
-    static let notifiedLifetime: TimeInterval = 15 * 60
+    /// After notifying and coming close, forget the reminder once this far from the stop (got
+    /// off and walked away, or rode past it)...
+    nonisolated static let passedDistance: CLLocationDistance = 500
+    /// ...or this long after notifying, whatever happened.
+    nonisolated static let notifiedLifetime: TimeInterval = 30 * 60
     /// Spare time added to the walk before a departure.
     static let leaveBuffer: TimeInterval = 120
 
@@ -95,9 +98,12 @@ final class TransitReminders {
         }
         guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 100 else { return }
         let distance = fix.distance(from: stop.location)
-        if let notifiedAt = reminder.notifiedAt {
-            if distance > Self.passedDistance || notifiedAt.timeIntervalSinceNow < -Self.notifiedLifetime {
+        if reminder.notifiedAt != nil {
+            if Self.isDone(reminder, distance: distance) {
                 getOff = nil
+            } else if reminder.approachedAfterNotifying != true, distance <= Self.getOffDistance {
+                reminder.approachedAfterNotifying = true
+                getOff = reminder
             }
             return
         }
@@ -120,6 +126,13 @@ final class TransitReminders {
         }
 
         notifyGetOff()
+    }
+
+    /// Whether a reminder that already notified has done its job, `distance` meters from its stop.
+    nonisolated static func isDone(_ reminder: GetOffReminder, distance: CLLocationDistance, now: Date = .now) -> Bool {
+        guard let notifiedAt = reminder.notifiedAt else { return false }
+        if now.timeIntervalSince(notifiedAt) > notifiedLifetime { return true }
+        return reminder.approachedAfterNotifying == true && distance > passedDistance
     }
 
     /// Sends "Your stop is next" once. Called from location fixes (`checkGetOff`) and when the
