@@ -33,7 +33,7 @@ Everything lives in [`Panoptes/App/AppConfig.swift`](Panoptes/App/AppConfig.swif
 
 Set `DEVELOPMENT_TEAM` in `project.yml` to run on a device. iCloud sync, background location and push all need a signed build. You also need to create the iCloud container `iCloud.dog.kyro.panoptes` in your Apple Developer account.
 
-Until `clientID` is set, debug builds offer **Try the Demo**. It uses a simulated server with sample people moving around Blacksburg. Transit data is always live.
+Debug builds also offer **Try the Demo**. It uses a simulated server with sample people moving around Blacksburg. Transit data is always live.
 
 ## CI and releases
 

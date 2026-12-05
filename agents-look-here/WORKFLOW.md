@@ -25,7 +25,7 @@ The XCTest summary line says "Executed 0 tests"; look for "Test run with N tests
 Everything else is verified by running it in the iOS Simulator:
 
 1. Build, then install and launch `build/Build/Products/Debug-iphonesimulator/Panoptes.app`.
-2. On the sign-in screen tap **Try the Demo** (debug builds only, while `AppConfig.clientID` is empty).
+2. On the sign-in screen tap **Try the Demo** (debug builds only).
 3. Drive the app and look at it. For location features, simulate movement with `xcrun simctl location`.
 4. Read the app's log with `xcrun simctl spawn <udid> log show --last 2m --predicate 'process == "Panoptes"'`.
 5. Inspect stored data: the SwiftData store is `Library/Application Support/default.store` inside `xcrun simctl get_app_container <udid> dog.kyro.panoptes data`; preferences are in `Library/Preferences/dog.kyro.panoptes.plist`.

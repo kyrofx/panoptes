@@ -1,12 +1,12 @@
 import Foundation
 
-/// Static configuration. Fill in `clientID` and `apiBaseURL` once Aegis and the server are set up.
+/// Static configuration.
 nonisolated enum AppConfig {
     // MARK: Aegis (OpenID Connect)
 
     static let issuer = URL(string: "https://auth.kyro.dog")!
-    /// Public (no secret) client registered in Aegis. Empty until registered.
-    static let clientID = ""
+    /// Public (no secret) client "KyroNET Panoptes" registered in Aegis. Not a secret.
+    static let clientID = "Wx6bUHY2EqTLC1NwbxNHsoHT6ul9VMLz"
     static let callbackScheme = "dog.kyro.panoptes"
     static let redirectURI = "dog.kyro.panoptes://oauth/callback"
     /// `profile:write` lets the app edit the user's name, username, bio and photo in Aegis.
