@@ -20,3 +20,4 @@ build-*/
 .env.*
 AuthKey_*.p8
 fastlane/report.xml
+.claude/worktrees/
