@@ -1,0 +1,100 @@
+name: Panoptes
+options:
+  bundleIdPrefix: dog.kyro
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set your Apple team ID here (or in Xcode) to run on a device and enable iCloud sync.
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  Panoptes:
+    type: application
+    platform: iOS
+    sources:
+      - path: Panoptes
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dog.kyro.panoptes
+        PRODUCT_NAME: Panoptes
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: Panoptes/Resources/Panoptes.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Panoptes/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Panoptes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIBackgroundModes:
+          - location
+          - remote-notification
+          - push-to-talk
+        NSLocationWhenInUseUsageDescription: "Panoptes shows your location on the map and shares it with the circles you choose."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Allow Always so your circles see where you are, places can alert you on arrival and departure, and your history stays complete while Panoptes is closed."
+        NSMicrophoneUsageDescription: "Panoptes uses the microphone only while you hold Talk, to send your voice to the person or circle you chose."
+        NSNearbyInteractionUsageDescription: "Panoptes uses Ultra Wideband to point you to a nearby friend who agreed to share with you."
+        NSContactsUsageDescription: "Pick phone contacts to text during an SOS. Panoptes only reads the contacts you choose."
+        NSMotionUsageDescription: "Panoptes uses motion to tell walking, cycling, driving and transit apart, and to save battery while you are still."
+        CFBundleURLTypes:
+          - CFBundleURLName: dog.kyro.panoptes
+            CFBundleURLSchemes:
+              - dog.kyro.panoptes
+        ITSAppUsesNonExemptEncryption: false
+    dependencies:
+      - target: PanoptesWidgets
+    entitlements:
+      path: Panoptes/Resources/Panoptes.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.dog.kyro.panoptes
+        com.apple.developer.icloud-services:
+          - CloudKit
+        aps-environment: development
+        com.apple.developer.push-to-talk: true
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.developer.weatherkit: true
+
+  # Control Center / Lock Screen / Action button control for Emergency SOS.
+  PanoptesWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PanoptesWidgets
+      - path: Panoptes/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dog.kyro.panoptes.widgets
+        PRODUCT_NAME: PanoptesWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: PanoptesWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Panoptes
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

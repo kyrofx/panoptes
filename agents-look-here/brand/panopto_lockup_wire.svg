@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="100" viewBox="0 0 440 100">
+  <defs>
+    <style type="text/css">
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&amp;display=swap');
+    </style>
+  </defs>
+  <g transform="translate(10 15) scale(0.7)">
+    <path d="M 86.199 32.981 A 40 40 0 1 1 67.019 13.801 A 14.5 14.5 0 0 0 58.491 26.486 A 25 25 0 1 0 73.514 41.509 A 14.5 14.5 0 0 0 86.199 32.981 Z" fill="none" stroke="#ff4500" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="72.981" cy="27.019" r="9" fill="none" stroke="#ff4500" stroke-width="2.5"/>
+  </g>
+  <text x="94" y="61" font-family="'Plus Jakarta Sans', 'Inter', 'DejaVu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="33" letter-spacing="-0.5" fill="none" stroke="#ff4500" stroke-width="1.2"><tspan font-weight="400">KyroNET </tspan><tspan font-weight="700">Panopto</tspan></text>
+</svg>

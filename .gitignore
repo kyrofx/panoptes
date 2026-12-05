@@ -1,0 +1,22 @@
+.DS_Store
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+build/
+build-*/
+.build/
+*.ipa
+*.dSYM.zip
+.claude/settings.local.json
+
+# Secrets: never commit signing material or env files
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+AuthKey_*.p8
+fastlane/report.xml
