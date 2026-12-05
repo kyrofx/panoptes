@@ -20,6 +20,7 @@
 		1D3FF959A410DC7E5DED78A7 /* InsightsReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB7A5ACE2F846249D486A19 /* InsightsReport.swift */; };
 		21C9E7858D2FCC0E04DA5689 /* MeTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FACDA5FAD29BBF58CCBCD5C /* MeTab.swift */; };
 		296DE122E09F59AAA89DD30E /* CircleSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03E88F4003DD01AD72793AD /* CircleSheets.swift */; };
+		2A41B08D0B05A05F9D798DE5 /* AuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0EA668A7751187756E2C49B /* AuthTests.swift */; };
 		2C836E47171FE3FD8113C1A8 /* EncryptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C99F4E63BD43ACE81FCC9E /* EncryptionView.swift */; };
 		2D55DE498F0C6DF41F719688 /* TransitTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 133B03B84048A3CA74E0EF19 /* TransitTab.swift */; };
 		32EA6A818DCD085C4F45D4F5 /* FindNearbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3BE2FF42C0BEBDF25D57B88 /* FindNearbyView.swift */; };
@@ -244,6 +245,7 @@
 		EBE4BA6F58DDCDF1CC67C46B /* CampusClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusClient.swift; sourceTree = "<group>"; };
 		EF5BA008385C9D0CD414FE70 /* RideDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideDetailView.swift; sourceTree = "<group>"; };
 		F08A4FB671C346A188DAFF4F /* PTTChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PTTChannel.swift; sourceTree = "<group>"; };
+		F0EA668A7751187756E2C49B /* AuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthTests.swift; sourceTree = "<group>"; };
 		F2164C30CBE123ECBC8EE02D /* E2EEModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = E2EEModels.swift; sourceTree = "<group>"; };
 		F2457993C512247525D73123 /* Panoptes.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Panoptes.entitlements; sourceTree = "<group>"; };
 		F327677B10A7A7D75D577DF1 /* SOSView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOSView.swift; sourceTree = "<group>"; };
@@ -560,6 +562,7 @@
 		CF987E170629D86983DD76D0 /* PanoptesTests */ = {
 			isa = PBXGroup;
 			children = (
+				F0EA668A7751187756E2C49B /* AuthTests.swift */,
 				A3C210567E63BCC531DD9865 /* CryptoProbeTests.swift */,
 				392B2F00B3CEE0D4BFB1E051 /* E2EETests.swift */,
 			);
@@ -889,6 +892,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2A41B08D0B05A05F9D798DE5 /* AuthTests.swift in Sources */,
 				B148E06F0A6A1518C2895125 /* CryptoProbeTests.swift in Sources */,
 				CB4BAB8DAA99C6F809EF8386 /* E2EETests.swift in Sources */,
 			);

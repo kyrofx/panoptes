@@ -9,7 +9,12 @@ nonisolated enum AppConfig {
     static let clientID = ""
     static let callbackScheme = "dog.kyro.panoptes"
     static let redirectURI = "dog.kyro.panoptes://oauth/callback"
-    static let scopes = ["openid", "profile", "email", "offline_access"]
+    /// `profile:write` lets the app edit the user's name, username, bio and photo in Aegis.
+    static let scopes = ["openid", "profile", "email", "offline_access", "profile:write"]
+    /// Resource indicators (RFC 8707). Each access token is minted for exactly one audience:
+    /// the Panoptes API, or Aegis's own account API for profile edits.
+    static let panoptesResource = "https://panoptes.kyro.dog"
+    static let accountResource = "https://auth.kyro.dog"
 
     // MARK: Panoptes server
 
@@ -24,9 +29,10 @@ nonisolated enum AppConfig {
 
     static var isAuthConfigured: Bool { !clientID.isEmpty }
 
+    /// Always `wss`: the app never opens an unencrypted socket.
     static var realtimeURL: URL {
         var components = URLComponents(url: apiBaseURL.appending(path: "realtime"), resolvingAgainstBaseURL: false)!
-        components.scheme = components.scheme == "http" ? "ws" : "wss"
+        components.scheme = "wss"
         return components.url!
     }
 }

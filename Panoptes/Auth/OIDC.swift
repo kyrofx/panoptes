@@ -45,12 +45,16 @@ nonisolated struct OAuthErrorResponse: Decodable, Sendable {
     }
 }
 
-/// Persisted session. Stored in the Keychain.
+/// Persisted session. Stored in the Keychain (AfterFirstUnlockThisDeviceOnly).
 nonisolated struct AuthTokens: Codable, Sendable {
+    /// Audience: the Panoptes API.
     var accessToken: String
     var refreshToken: String?
     var idToken: String?
     var expiresAt: Date
+    /// Audience: Aegis's account API (profile edits, userinfo). Minted on demand by refresh.
+    var accountAccessToken: String?
+    var accountExpiresAt: Date?
 
     var isExpiringSoon: Bool { expiresAt.timeIntervalSinceNow < 60 }
 }
@@ -73,9 +77,7 @@ nonisolated struct AegisUser: Codable, Sendable, Equatable {
 
 nonisolated enum PKCE {
     static func verifier() -> String {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        return Data(bytes).base64URLEncoded()
+        Data.random(count: 32).base64URLEncoded()
     }
 
     static func challenge(for verifier: String) -> String {
@@ -98,6 +100,10 @@ nonisolated enum JWT {
 nonisolated struct IDTokenClaims: Decodable, Sendable {
     let iss: String
     let sub: String
+    let aud: Audience
+    let azp: String?
+    let exp: TimeInterval
+    let iat: TimeInterval?
     let nonce: String?
     let name: String?
     let preferredUsername: String?
@@ -105,8 +111,45 @@ nonisolated struct IDTokenClaims: Decodable, Sendable {
     let picture: URL?
 
     enum CodingKeys: String, CodingKey {
-        case iss, sub, nonce, name, email, picture
+        case iss, sub, aud, azp, exp, iat, nonce, name, email, picture
         case preferredUsername = "preferred_username"
+    }
+
+    /// `aud` is a string or an array of strings.
+    nonisolated struct Audience: Decodable, Sendable {
+        let values: [String]
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let single = try? container.decode(String.self) { values = [single] } else { values = try container.decode([String].self) }
+        }
+    }
+
+    /// OIDC Core 3.1.3.7 checks for an ID token received directly from the token endpoint.
+    func isValid(issuer: String, clientID: String, nonce expectedNonce: String, now: Date = .now) -> Bool {
+        let clock = now.timeIntervalSince1970
+        guard iss == issuer, !sub.isEmpty, aud.values.contains(clientID), nonce == expectedNonce,
+              exp > clock - 60 else { return false }
+        if aud.values.count > 1, azp != clientID { return false }
+        if let iat, iat > clock + 300 { return false }
+        return true
+    }
+}
+
+/// The account API's view of the signed-in user (GET/PATCH /api/account/profile on Aegis).
+nonisolated struct AegisProfile: Codable, Sendable, Equatable {
+    let id: String
+    var email: String?
+    var emailVerified: Bool?
+    var username: String?
+    var displayName: String?
+    var firstName: String?
+    var lastName: String?
+    var bio: String?
+    var avatarUrl: URL?
+
+    var fullName: String? {
+        let parts = [firstName, lastName].compactMap { $0?.isEmpty == false ? $0 : nil }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 }
 

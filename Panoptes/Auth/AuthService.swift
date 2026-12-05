@@ -4,8 +4,24 @@ import Observation
 
 /// Aegis (auth.kyro.dog) sign-in using OpenID Connect authorization code + PKCE.
 /// No client secret; tokens live in the Keychain.
+///
+/// Access tokens are audience-restricted (RFC 8707 resource indicators): one for the Panoptes API,
+/// one for Aegis's account API (profile edits). Both come from the same refresh token. Refreshes are
+/// serialized, because Aegis rotates refresh tokens and two concurrent refreshes would trip its
+/// reuse detection and end the session.
 @Observable
 final class AuthService {
+    enum Resource: Sendable {
+        case panoptes, account
+
+        var indicator: String {
+            switch self {
+            case .panoptes: AppConfig.panoptesResource
+            case .account: AppConfig.accountResource
+            }
+        }
+    }
+
     private(set) var user: AegisUser?
     private(set) var isDemo = false
     private(set) var isWorking = false
@@ -14,7 +30,8 @@ final class AuthService {
 
     private var tokens: AuthTokens?
     private var discovery: OIDCDiscovery?
-    private var refreshTask: Task<AuthTokens, Error>?
+    private var refreshQueue: Task<AuthTokens, Error>?
+    private let session = SecureTransport.shared
 
     private enum Key {
         static let tokens = "aegis.tokens"
@@ -54,6 +71,8 @@ final class AuthService {
             .init(name: "client_id", value: AppConfig.clientID),
             .init(name: "redirect_uri", value: AppConfig.redirectURI),
             .init(name: "scope", value: AppConfig.scopes.joined(separator: " ")),
+            .init(name: "resource", value: AppConfig.panoptesResource),
+            .init(name: "resource", value: AppConfig.accountResource),
             .init(name: "state", value: state),
             .init(name: "nonce", value: nonce),
             .init(name: "code_challenge", value: PKCE.challenge(for: verifier)),
@@ -72,11 +91,12 @@ final class AuthService {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
 
+        guard value("state") == state else { throw AuthError.stateMismatch }
+        // RFC 9207: the issuer must be the one we started with (mix-up attack defence).
+        if let iss = value("iss"), iss != discovery.issuer { throw AuthError.issuerMismatch }
         if let error = value("error") {
             throw AuthError.server(value("error_description") ?? error)
         }
-        guard value("state") == state else { throw AuthError.stateMismatch }
-        if let iss = value("iss"), iss != discovery.issuer { throw AuthError.issuerMismatch }
         guard let code = value("code") else { throw AuthError.missingCode }
 
         let response = try await tokenRequest(discovery.tokenEndpoint, form: [
@@ -85,12 +105,14 @@ final class AuthService {
             "redirect_uri": AppConfig.redirectURI,
             "client_id": AppConfig.clientID,
             "code_verifier": verifier,
+            "resource": AppConfig.panoptesResource,
         ])
 
+        // The ID token came straight from the token endpoint over TLS 1.3 (OIDC Core 3.1.3.7),
+        // so its claims are checked here rather than its signature.
         guard let idToken = response.idToken,
               let claims = JWT.payload(idToken, as: IDTokenClaims.self),
-              claims.iss == discovery.issuer,
-              claims.nonce == nonce
+              claims.isValid(issuer: discovery.issuer, clientID: AppConfig.clientID, nonce: nonce)
         else { throw AuthError.invalidIDToken }
 
         let newTokens = AuthTokens(
@@ -103,12 +125,13 @@ final class AuthService {
             sub: claims.sub, name: claims.name, preferredUsername: claims.preferredUsername,
             email: claims.email, picture: claims.picture
         )
-        if let info = try? await fetchUserInfo(accessToken: newTokens.accessToken, discovery: discovery),
+        try store(tokens: newTokens)
+        // userinfo accepts only tokens whose audience is Aegis itself.
+        if let accountToken = try? await validAccessToken(for: .account),
+           let info = try? await fetchUserInfo(accessToken: accountToken, discovery: discovery),
            info.sub == claims.sub {
             newUser = info
         }
-
-        try store(tokens: newTokens)
         try Keychain.save(newUser, for: Key.user)
         user = newUser
     }
@@ -124,47 +147,115 @@ final class AuthService {
 
     // MARK: Tokens
 
-    /// A non-expired access token, refreshing if needed. Concurrent callers share one refresh.
-    func validAccessToken() async throws -> String {
+    /// A non-expired access token for `resource`, refreshing if needed.
+    func validAccessToken(for resource: Resource = .panoptes) async throws -> String {
         if isDemo { return "demo" }
         guard let tokens else { throw AuthError.signedOut }
-        if !tokens.isExpiringSoon { return tokens.accessToken }
-        return try await refresh().accessToken
+        switch resource {
+        case .panoptes:
+            if !tokens.isExpiringSoon { return tokens.accessToken }
+        case .account:
+            if let token = tokens.accountAccessToken, let expiry = tokens.accountExpiresAt,
+               expiry.timeIntervalSinceNow > 60 { return token }
+        }
+        return try await refresh(resource)
     }
 
+    /// Refreshes the Panoptes token (LiveBackend calls this after a 401).
     @discardableResult
     func refresh() async throws -> AuthTokens {
-        if let refreshTask { return try await refreshTask.value }
-        guard let refreshToken = tokens?.refreshToken else {
-            await signOut()
-            throw AuthError.signedOut
-        }
+        _ = try await refresh(.panoptes)
+        guard let tokens else { throw AuthError.signedOut }
+        return tokens
+    }
+
+    /// Runs one refresh grant at a time; each waits for the previous so it sees the rotated token.
+    private func refresh(_ resource: Resource) async throws -> String {
+        let previous = refreshQueue
         let task = Task { () throws -> AuthTokens in
-            let discovery = try await loadDiscovery()
-            let response = try await tokenRequest(discovery.tokenEndpoint, form: [
+            _ = try? await previous?.value
+            guard let current = self.tokens, let refreshToken = current.refreshToken else {
+                throw AuthError.signedOut
+            }
+            // A queued refresh may already have produced what this one needs.
+            switch resource {
+            case .panoptes where !current.isExpiringSoon:
+                return current
+            case .account where (current.accountExpiresAt?.timeIntervalSinceNow ?? 0) > 60:
+                return current
+            default:
+                break
+            }
+            let discovery = try await self.loadDiscovery()
+            let response = try await self.tokenRequest(discovery.tokenEndpoint, form: [
                 "grant_type": "refresh_token",
                 "refresh_token": refreshToken,
                 "client_id": AppConfig.clientID,
+                "resource": resource.indicator,
             ])
-            let updated = AuthTokens(
-                accessToken: response.accessToken,
-                refreshToken: response.refreshToken ?? refreshToken,
-                idToken: response.idToken ?? tokens?.idToken,
-                expiresAt: Date().addingTimeInterval(TimeInterval(response.expiresIn ?? 3600))
-            )
-            try store(tokens: updated)
+            var updated = current
+            updated.refreshToken = response.refreshToken ?? refreshToken
+            updated.idToken = response.idToken ?? current.idToken
+            let expiry = Date().addingTimeInterval(TimeInterval(response.expiresIn ?? 3600))
+            switch resource {
+            case .panoptes:
+                updated.accessToken = response.accessToken
+                updated.expiresAt = expiry
+            case .account:
+                updated.accountAccessToken = response.accessToken
+                updated.accountExpiresAt = expiry
+            }
+            try self.store(tokens: updated)
             return updated
         }
-        refreshTask = task
-        defer { refreshTask = nil }
+        refreshQueue = task
         do {
-            return try await task.value
+            let tokens = try await task.value
+            switch resource {
+            case .panoptes: return tokens.accessToken
+            case .account:
+                guard let token = tokens.accountAccessToken else { throw AuthError.signedOut }
+                return token
+            }
         } catch AuthError.invalidGrant {
             // Refresh token rejected (revoked or expired): the session is over.
             await signOut()
             throw AuthError.signedOut
+        } catch AuthError.signedOut {
+            await signOut()
+            throw AuthError.signedOut
         }
     }
+
+    // MARK: Profile
+
+    /// Re-reads the signed-in user from Aegis after a profile edit.
+    func reloadUser() async {
+        guard !isDemo, let discovery = try? await loadDiscovery(),
+              let token = try? await validAccessToken(for: .account),
+              let info = try? await fetchUserInfo(accessToken: token, discovery: discovery),
+              info.sub == user?.sub else { return }
+        try? Keychain.save(info, for: Key.user)
+        user = info
+    }
+
+    /// Applies a profile Aegis just returned, so the UI updates before userinfo is re-read.
+    func apply(_ profile: AegisProfile) {
+        guard let current = user, current.sub == profile.id else { return }
+        let updated = AegisUser(sub: current.sub, name: profile.displayName ?? profile.fullName ?? current.name,
+                                preferredUsername: profile.username, email: profile.email ?? current.email,
+                                picture: profile.avatarUrl)
+        try? Keychain.save(updated, for: Key.user)
+        user = updated
+    }
+
+    #if DEBUG
+    /// Demo mode has no Aegis; edits stay on this device.
+    func applyDemo(name: String?, username: String?) {
+        guard isDemo, let current = user else { return }
+        user = AegisUser(sub: current.sub, name: name, preferredUsername: username, email: nil, picture: current.picture)
+    }
+    #endif
 
     // MARK: Sign out
 
@@ -197,21 +288,25 @@ final class AuthService {
     private func loadDiscovery() async throws -> OIDCDiscovery {
         if let discovery { return discovery }
         let url = AppConfig.issuer.appending(path: ".well-known/openid-configuration")
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await session.data(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw AuthError.server("Aegis is unavailable.") }
         let loaded = try JSONDecoder().decode(OIDCDiscovery.self, from: data)
+        // The document must describe the issuer we asked, and every endpoint must be HTTPS on it.
+        guard loaded.issuer == AppConfig.issuer.absoluteString || loaded.issuer + "/" == AppConfig.issuer.absoluteString,
+              [loaded.authorizationEndpoint, loaded.tokenEndpoint].allSatisfy({ $0.scheme == "https" && $0.host() == AppConfig.issuer.host() })
+        else { throw AuthError.issuerMismatch }
         discovery = loaded
         return loaded
     }
 
     private func fetchUserInfo(accessToken: String, discovery: OIDCDiscovery) async throws -> AegisUser? {
-        guard let endpoint = discovery.userinfoEndpoint else { return nil }
+        guard let endpoint = discovery.userinfoEndpoint, endpoint.scheme == "https" else { return nil }
         var request = URLRequest(url: endpoint)
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return try JSONDecoder().decode(AegisUser.self, from: data)
     }
-
-    private struct Empty: Decodable {}
 
     @discardableResult
     private func tokenRequest(_ url: URL, form: [String: String], expectsBody: Bool = true) async throws -> TokenResponse {
@@ -219,10 +314,11 @@ final class AuthService {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = form
+            .sorted { $0.key < $1.key }
             .map { "\($0.key)=\($0.value.formEncoded)" }
             .joined(separator: "&")
             .data(using: .utf8)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let oauthError = try? JSONDecoder().decode(OAuthErrorResponse.self, from: data)
@@ -230,7 +326,11 @@ final class AuthService {
             throw AuthError.server(oauthError.map { $0.errorDescription ?? $0.error } ?? "HTTP \(status)")
         }
         if !expectsBody { return TokenResponse(accessToken: "", tokenType: "", expiresIn: nil, refreshToken: nil, idToken: nil) }
-        return try JSONDecoder().decode(TokenResponse.self, from: data)
+        let decoded = try JSONDecoder().decode(TokenResponse.self, from: data)
+        guard decoded.tokenType.caseInsensitiveCompare("Bearer") == .orderedSame else {
+            throw AuthError.server("Aegis returned an unexpected token type.")
+        }
+        return decoded
     }
 }
 
