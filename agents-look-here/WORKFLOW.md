@@ -36,7 +36,8 @@ A feature is done when it works in the demo, the server part is written down in 
 ## CI
 
 - `ci.yml`: swift-format lint (`--strict`), a check that `Panoptes.xcodeproj` matches `project.yml`, and Debug tests plus a Release build. Runs on pull requests, and through `release.yml` on pushes to main and tags. Before pushing, run `xcrun swift-format format --in-place --recursive Panoptes PanoptesWidgets PanoptesTests` and `xcodegen generate`.
-- `release.yml`: every push to main archives and uploads a TestFlight build; a `vX.Y.Z` tag on a commit already on main also submits that build for App Store review (`ci/asc_submit.sh`).
+- `release.yml`: every push to main archives and uploads a TestFlight build, then `ci/asc_testflight.sh` waits for processing, sets What to Test to the commit subject, adds the build to the external "Public" group (public link REDACTED) and submits it for Beta App Review. If Apple refuses the submission the job warns instead of failing; the next build tries again. A `vX.Y.Z` tag on a commit already on main also submits that build for App Store review (`ci/asc_submit.sh`). Both scripts share `ci/asc_lib.sh` (token, requests, build wait) and take `--dry-run`.
+- TestFlight test information (beta description, feedback email, review contact, and the reviewer's sign-in account `REDACTED`) is set once in App Store Connect; the owner keeps the sign-in password there.
 - `codeql.yml`: CodeQL for Swift and for the workflows. Runs only when the repository variable `CODE_SCANNING` is `true` (a private repo needs GitHub Code Security).
 - Secrets (App Store Connect API key, optional signing certificate) are set by the owner with `gh secret set`. Never write them into the repo. Pin every action to a full commit SHA; Dependabot keeps the pins current.
 

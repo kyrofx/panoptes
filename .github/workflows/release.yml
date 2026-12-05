@@ -1,10 +1,12 @@
 # Archive, sign and upload Panoptes to App Store Connect.
 #
 #   push to main    -> CI (ci.yml) -> archive -> upload to TestFlight
+#                      -> add the build to the "Public" TestFlight group and submit
+#                         it for Beta App Review (ci/asc_testflight.sh)
 #                      (not for pushes that only touch the server)
 #   push tag vX.Y.Z -> CI (ci.yml) -> archive with MARKETING_VERSION=X.Y.Z -> upload
-#                      -> submit that build for App Store review (environment
-#                         `app-store`)
+#                      -> the same TestFlight step, and submit that build for
+#                         App Store review (environment `app-store`)
 #
 # Required reviewers on an environment only work in public repositories or on
 # GitHub Enterprise. In this private repository nothing waits for approval:
@@ -302,6 +304,55 @@ jobs:
             security delete-keychain "$SIGNING_KEYCHAIN" || true
           fi
           rm -rf "$RUNNER_TEMP/asc"
+
+  testflight:
+    name: Public TestFlight
+    needs: [prepare, archive]
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-24.04
+    # Waits for Apple to finish processing the upload (usually 5-20 minutes).
+    timeout-minutes: 75
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          key_path="$RUNNER_TEMP/asc/AuthKey.p8"
+          printf '%s' "$ASC_KEY_P8" | tr -d '\r\n ' | openssl base64 -d -A > "$key_path"
+          if ! openssl pkey -in "$key_path" -noout > /dev/null 2>&1; then
+            echo "::error::secrets.ASC_KEY_P8 is not a base64-encoded .p8 private key."
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      # What to Test is the commit's subject line; testers see it in TestFlight.
+      - name: Add build to the Public group and submit for Beta App Review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MARKETING_VERSION: ${{ needs.archive.outputs.marketing_version }}
+          BUILD_NUMBER: ${{ needs.archive.outputs.build_number }}
+        run: |
+          whats_new="$(git log -1 --format=%s)"
+          bash ci/asc_testflight.sh \
+            --bundle-id dog.kyro.panoptes \
+            --version "$MARKETING_VERSION" \
+            --build-number "$BUILD_NUMBER" \
+            --group Public \
+            --whats-new "$whats_new" \
+            --timeout 3600 \
+            --interval 30
+
+      - name: Remove App Store Connect API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
 
   submit:
     name: Submit for App Store review

@@ -98,3 +98,4 @@ Full design: [docs/SECURITY.md](../docs/SECURITY.md).
 | 2026-12-05 | No location pill in the status bar / Dynamic Island while Panoptes is closed, when the user allows Always. With only When In Use, iOS needs the background activity session that shows it, so it stays | Owner |
 | 2026-12-05 | Ride progress (stops left, time until the stop, "Your stop is next") shows in the ride row, on Your Ride, and as a Live Activity on the Lock Screen and Dynamic Island. The activity starts when the get-off reminder is set and ends with it | Owner |
 | 2026-12-05 | Go on a transit option in Route Options also sets the get-off reminder for its drop-off stop | Assumed, to confirm |
+| 2026-12-05 | Public TestFlight: an external "Public" group with an open link, and every main build goes to it and to Beta App Review automatically | Owner |
