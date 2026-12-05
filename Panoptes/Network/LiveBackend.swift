@@ -474,7 +474,8 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
     }
 
     private func trip(from wire: WireTrip, freshOnly: Bool) async -> Trip? {
-        guard let opened = await open(wire.sealed, DestinationContent.self, .trip, from: wire.userId),
+        guard let sealed = wire.sealed,
+            let opened = await open(sealed, DestinationContent.self, .trip, from: wire.userId),
             !freshOnly || opened.isFresh
         else { return nil }
         let content = opened.value
@@ -837,7 +838,8 @@ private nonisolated struct WireTrip: Decodable {
     let watchers: [String]
     let status: Trip.Status
     let startedAt: Date
-    let sealed: Sealed
+    /// Absent when no watcher had published keys when the trip started (docs/API.md).
+    let sealed: Sealed?
 }
 
 private nonisolated struct WireTalkStart: Decodable {

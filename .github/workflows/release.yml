@@ -1,6 +1,7 @@
 # Archive, sign and upload Panoptes to App Store Connect.
 #
 #   push to main    -> CI (ci.yml) -> archive -> upload to TestFlight
+#                      (not for pushes that only touch the server)
 #   push tag vX.Y.Z -> CI (ci.yml) -> archive with MARKETING_VERSION=X.Y.Z -> upload
 #                      -> submit that build for App Store review (environment
 #                         `app-store`)
@@ -37,6 +38,12 @@ on:
   push:
     branches: [main]
     tags: ["v*.*.*"]
+    # Server changes deploy through Dokploy and are checked by server.yml; they need no new
+    # app build. GitHub does not apply path filters to tag pushes, so tags always release.
+    paths-ignore:
+      - "server/**"
+      - "docs/share-viewer.*"
+      - ".github/workflows/server.yml"
 
 permissions:
   contents: read
