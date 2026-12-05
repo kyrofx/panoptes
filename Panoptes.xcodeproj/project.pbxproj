@@ -68,6 +68,7 @@
 		8DADA5EA554C10259B57489A /* APIModels+Sealed.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBAFD244ADBD94D07EADF26 /* APIModels+Sealed.swift */; };
 		8EBA74FAA812B072E42F27DB /* GeofenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8436A02E2A9485FD72D2C9AC /* GeofenceService.swift */; };
 		8F1E833F1EECAC443480CCC6 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C895FDB4928DE720495B0A /* AuthService.swift */; };
+		919B330FD1091AB32A7C1910 /* AccountAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 417C9A2DB7D9B040C7FC1829 /* AccountAPI.swift */; };
 		968E2A59CC98AF425C6AEE54 /* MainMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8BD9C4D47E2B578ACF9960 /* MainMapView.swift */; };
 		97BB936DD7F3B55981EBBDC8 /* TripDestinationSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA65595CC7D78204A333516 /* TripDestinationSearchView.swift */; };
 		9D2A2836536BDE678ADA717B /* RouteOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21394E29BFD605794611695 /* RouteOptions.swift */; };
@@ -80,6 +81,7 @@
 		B148E06F0A6A1518C2895125 /* CryptoProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C210567E63BCC531DD9865 /* CryptoProbeTests.swift */; };
 		B272BCF8A7B4088F8EFE9244 /* HistoryExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74DE4534FEF428F15B54DFE2 /* HistoryExport.swift */; };
 		B8491921F4E04EBC7B59BD90 /* TransitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5760EE4C72ABC3D3B4583732 /* TransitStore.swift */; };
+		BB03A62A58FD544571AD1CBC /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9FDAB631890AA44345B45C7 /* ProfileEditView.swift */; };
 		BD74B7DA09EC3DE4AFCB61E5 /* APIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838B213DC09DD74C3C9CB792 /* APIModels.swift */; };
 		BDFA46EE8953EFC1FE565D2E /* HistoryAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB6CBD5B29DAA30186213FE /* HistoryAnalysis.swift */; };
 		C6BF25548B2973191B829C28 /* PlaceIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 636DD8E12322BD8188A1BC02 /* PlaceIntelligence.swift */; };
@@ -171,6 +173,7 @@
 		3B85B56D82D0DC4C9D15DAE0 /* PlaceInsightsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceInsightsSections.swift; sourceTree = "<group>"; };
 		3F9C7E01D4030ABDE60294BD /* TransitMapContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitMapContent.swift; sourceTree = "<group>"; };
 		409A82DB5B108CF2D057A1B6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		417C9A2DB7D9B040C7FC1829 /* AccountAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountAPI.swift; sourceTree = "<group>"; };
 		423C67EBD652A06D253B1CC4 /* HistoryPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPoint.swift; sourceTree = "<group>"; };
 		4F0818AA85879D839C43766B /* PlacePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePickerView.swift; sourceTree = "<group>"; };
 		525A59B0FC7B9B015A0CB477 /* PanoptesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanoptesApp.swift; sourceTree = "<group>"; };
@@ -212,6 +215,7 @@
 		A3C210567E63BCC531DD9865 /* CryptoProbeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptoProbeTests.swift; sourceTree = "<group>"; };
 		B34050C4B0F9BE8537B31609 /* SafetyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyStore.swift; sourceTree = "<group>"; };
 		B937E355ED8C552E559F4C35 /* PeopleTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleTab.swift; sourceTree = "<group>"; };
+		B9FDAB631890AA44345B45C7 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
 		BAC66DA34035370C3ECFEB11 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		BB1D94D4F2E12BE3632411DC /* TransitGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitGeometry.swift; sourceTree = "<group>"; };
 		BC2B4C7A0AA54A3456BDEF8F /* Panoptes.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Panoptes.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -290,6 +294,7 @@
 				D5C99F4E63BD43ACE81FCC9E /* EncryptionView.swift */,
 				940E47AA14C17363C6BE937C /* HistoryView.swift */,
 				2FACDA5FAD29BBF58CCBCD5C /* MeTab.swift */,
+				B9FDAB631890AA44345B45C7 /* ProfileEditView.swift */,
 			);
 			path = Me;
 			sourceTree = "<group>";
@@ -411,6 +416,7 @@
 		61F1D46F68F0533A4E47B430 /* Auth */ = {
 			isa = PBXGroup;
 			children = (
+				417C9A2DB7D9B040C7FC1829 /* AccountAPI.swift */,
 				E7C895FDB4928DE720495B0A /* AuthService.swift */,
 				09D05B11358C3FD61EE1EABA /* Keychain.swift */,
 				D05F795D1E606F295870A1FE /* OIDC.swift */,
@@ -792,6 +798,7 @@
 				1C744785A364BD2365C093B6 /* APIModels+Phase2.swift in Sources */,
 				8DADA5EA554C10259B57489A /* APIModels+Sealed.swift in Sources */,
 				BD74B7DA09EC3DE4AFCB61E5 /* APIModels.swift in Sources */,
+				919B330FD1091AB32A7C1910 /* AccountAPI.swift in Sources */,
 				E955917D9EDF95CFD8471F80 /* AccountStore.swift in Sources */,
 				03125F50A8A931C239323C0A /* AccountViews.swift in Sources */,
 				564CD5013496DE9ABF1A2CDB /* AppConfig.swift in Sources */,
@@ -856,6 +863,7 @@
 				6A0C83BE93120DEEDFB762D1 /* PlaceNamer.swift in Sources */,
 				1795BF04BA422644398D8F67 /* PlacePickerView.swift in Sources */,
 				E57620BCCBF5518196C34ED6 /* PlacesTab.swift in Sources */,
+				BB03A62A58FD544571AD1CBC /* ProfileEditView.swift in Sources */,
 				D7C01E3FFF14FBFCA76C245D /* RideDetailView.swift in Sources */,
 				9D2A2836536BDE678ADA717B /* RouteOptions.swift in Sources */,
 				541AA28EA18774D891784DE1 /* RouteOptionsView.swift in Sources */,

@@ -121,19 +121,15 @@ final class AuthService {
             idToken: idToken,
             expiresAt: Date().addingTimeInterval(TimeInterval(response.expiresIn ?? 3600))
         )
-        var newUser = AegisUser(
+        let newUser = AegisUser(
             sub: claims.sub, name: claims.name, preferredUsername: claims.preferredUsername,
             email: claims.email, picture: claims.picture
         )
         try store(tokens: newTokens)
-        // userinfo accepts only tokens whose audience is Aegis itself.
-        if let accountToken = try? await validAccessToken(for: .account),
-           let info = try? await fetchUserInfo(accessToken: accountToken, discovery: discovery),
-           info.sub == claims.sub {
-            newUser = info
-        }
         try Keychain.save(newUser, for: Key.user)
         user = newUser
+        // The profile in Aegis is the source of truth; the ID token may be older.
+        await reloadUser()
     }
 
     #if DEBUG
@@ -229,14 +225,11 @@ final class AuthService {
 
     // MARK: Profile
 
-    /// Re-reads the signed-in user from Aegis after a profile edit.
+    /// Re-reads the signed-in user's profile from Aegis's account API. (userinfo isn't used:
+    /// Aegis only accepts audience-less tokens there, and the app holds audience-bound ones.)
     func reloadUser() async {
-        guard !isDemo, let discovery = try? await loadDiscovery(),
-              let token = try? await validAccessToken(for: .account),
-              let info = try? await fetchUserInfo(accessToken: token, discovery: discovery),
-              info.sub == user?.sub else { return }
-        try? Keychain.save(info, for: Key.user)
-        user = info
+        guard !isDemo, let profile = try? await AccountAPI(auth: self).profile() else { return }
+        apply(profile)
     }
 
     /// Applies a profile Aegis just returned, so the UI updates before userinfo is re-read.
@@ -299,15 +292,6 @@ final class AuthService {
         return loaded
     }
 
-    private func fetchUserInfo(accessToken: String, discovery: OIDCDiscovery) async throws -> AegisUser? {
-        guard let endpoint = discovery.userinfoEndpoint, endpoint.scheme == "https" else { return nil }
-        var request = URLRequest(url: endpoint)
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await session.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return try JSONDecoder().decode(AegisUser.self, from: data)
-    }
-
     @discardableResult
     private func tokenRequest(_ url: URL, form: [String: String], expectsBody: Bool = true) async throws -> TokenResponse {
         var request = URLRequest(url: url)
@@ -323,6 +307,11 @@ final class AuthService {
         guard (200..<300).contains(status) else {
             let oauthError = try? JSONDecoder().decode(OAuthErrorResponse.self, from: data)
             if oauthError?.error == "invalid_grant" { throw AuthError.invalidGrant }
+            // Aegis spends a refresh token before checking `resource`; retrying it would count
+            // as reuse and revoke the grant, so a failed refresh of any kind ends the session.
+            if form["grant_type"] == "refresh_token", oauthError?.error == "invalid_target" {
+                throw AuthError.invalidGrant
+            }
             throw AuthError.server(oauthError.map { $0.errorDescription ?? $0.error } ?? "HTTP \(status)")
         }
         if !expectsBody { return TokenResponse(accessToken: "", tokenType: "", expiresIn: nil, refreshToken: nil, idToken: nil) }

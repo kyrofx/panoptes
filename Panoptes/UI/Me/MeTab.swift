@@ -22,16 +22,21 @@ struct MeTab: View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 14) {
-                        AvatarView(name: auth.user?.displayName ?? "Me", url: auth.user?.picture, size: 56)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(auth.user?.displayName ?? "Me").font(.title3.bold())
-                            Text(auth.isDemo ? "Demo mode" : (auth.user?.email ?? auth.user?.preferredUsername ?? "Aegis account"))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                    NavigationLink {
+                        ProfileEditView()
+                    } label: {
+                        HStack(spacing: 14) {
+                            AvatarView(name: auth.user?.displayName ?? "Me", url: auth.user?.picture, size: 56)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(auth.user?.displayName ?? "Me").font(.title3.bold())
+                                    .foregroundStyle(Color.primary)
+                                Text(auth.isDemo ? "Demo mode" : (auth.user?.email ?? auth.user?.preferredUsername ?? "Aegis account"))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.secondary)
+                            }
                         }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
                 }
 
                 if let safety = model.safety {
