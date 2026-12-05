@@ -13,6 +13,10 @@ nonisolated struct GetOffReminder: Codable, Hashable, Sendable {
     /// False while the user is still within the alert distance of the stop when it was set;
     /// it arms once they're farther away, so it doesn't fire the moment it's created.
     var isArmed: Bool
+    /// When "Your stop is next" was sent. The reminder stays after that, as the ride's
+    /// destination, until the ride ends or the user is well past the stop. Optional so reminders
+    /// stored before it existed still decode.
+    var notifiedAt: Date?
 }
 
 /// "Remind me when to leave" for one departure from a stop.
@@ -45,6 +49,11 @@ final class TransitReminders {
     static let getOffDistance: CLLocationDistance = 300
     /// ...or this close to the stop before it.
     static let previousStopRadius: CLLocationDistance = 40
+    /// After notifying, forget the reminder once this far from the stop (got off and walked
+    /// away, or rode past it)...
+    static let passedDistance: CLLocationDistance = 500
+    /// ...or this long after notifying.
+    static let notifiedLifetime: TimeInterval = 15 * 60
     /// Spare time added to the walk before a departure.
     static let leaveBuffer: TimeInterval = 120
 
@@ -72,6 +81,11 @@ final class TransitReminders {
         getOff = nil
     }
 
+    /// The ride ended: a reminder that already notified has done its job.
+    func rideEnded() {
+        if getOff?.notifiedAt != nil { getOff = nil }
+    }
+
     /// Checks a fix against the get-off reminder and notifies once.
     func checkGetOff(_ fix: CLLocation, stops: [String: BTStop]) {
         guard var reminder = getOff, let stop = stops[reminder.stopID] else { return }
@@ -81,6 +95,12 @@ final class TransitReminders {
         }
         guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 100 else { return }
         let distance = fix.distance(from: stop.location)
+        if let notifiedAt = reminder.notifiedAt {
+            if distance > Self.passedDistance || notifiedAt.timeIntervalSinceNow < -Self.notifiedLifetime {
+                getOff = nil
+            }
+            return
+        }
         if !reminder.isArmed {
             if distance > Self.getOffDistance + 50 {
                 reminder.isArmed = true
@@ -99,12 +119,22 @@ final class TransitReminders {
             return
         }
 
+        notifyGetOff()
+    }
+
+    /// Sends "Your stop is next" once. Called from location fixes (`checkGetOff`) and when the
+    /// ridden bus's next stop becomes the destination (`TransitStore`), which also calls it with
+    /// `atStop` if the bus reached the stop without one being sent.
+    func notifyGetOff(atStop: Bool = false) {
+        guard var reminder = getOff, reminder.notifiedAt == nil else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Get off at \(reminder.stopName)"
-        content.body = "Your stop is next. Press the stop button to request it."
+        content.title = atStop ? "You're at your stop" : "Your stop is next"
+        content.body = "Get off at \(reminder.stopName). Press the stop button to request it."
         content.sound = .default
+        content.interruptionLevel = .timeSensitive
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.getOffID, content: content, trigger: nil))
-        getOff = nil
+        reminder.notifiedAt = .now
+        getOff = reminder
     }
 
     // MARK: Departures

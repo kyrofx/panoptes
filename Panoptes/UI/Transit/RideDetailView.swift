@@ -34,9 +34,17 @@ struct RideDetailView: View {
                     }
                 }
 
-                if let reminder = transit.reminders.getOff {
+                if let progress = transit.activeRideProgress {
+                    Section {
+                        RideProgressCard(progress: progress)
+                    }
+                } else if let reminder = transit.reminders.getOff {
                     Section {
                         GetOffReminderRow(reminder: reminder)
+                    } footer: {
+                        if transit.rideBus != nil {
+                            Text("This bus doesn't seem to be heading to that stop.")
+                        }
                     }
                 }
 
@@ -50,6 +58,7 @@ struct RideDetailView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(stop.name)
+                                    .fontWeight(isReminder ? .semibold : nil)
                                 if let arrival = arrivals[stop.id] {
                                     HStack(spacing: 4) {
                                         Text(arrival.time, format: .dateTime.hour().minute())
@@ -77,7 +86,7 @@ struct RideDetailView: View {
                 } header: {
                     Text("Next Stops")
                 } footer: {
-                    Text("Tap the bell to be reminded about one stop before yours.")
+                    Text("Tap the bell on your stop to see stops left and be reminded when it's next.")
                 }
             } else {
                 ContentUnavailableView(

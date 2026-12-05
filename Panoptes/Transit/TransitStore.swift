@@ -24,6 +24,9 @@ final class TransitStore {
     /// The bus the user is riding, if bus detection found one.
     private(set) var currentRide: BusRide?
     private(set) var lastRideEndedAt: Date?
+    /// Stops left and arrival at the get-off reminder's stop, while riding. Read it through
+    /// `activeRideProgress`, which drops it as soon as the ride or the reminder goes away.
+    private(set) var rideProgress: RideProgress?
 
     let reminders = TransitReminders()
     let parking = ParkingMemory()
@@ -54,6 +57,8 @@ final class TransitStore {
     @ObservationIgnored private var stopIndexCache: [String: [Int]] = [:]
     @ObservationIgnored private var activeObserver: NSObjectProtocol?
     @ObservationIgnored private(set) var lastFix: CLLocation?
+    @ObservationIgnored private var arrivalPredictedAt: Date = .distantPast
+    @ObservationIgnored private var isPredictingArrival = false
 
     init(provider: TransitProvider = RideBTClient()) {
         self.provider = provider
@@ -348,10 +353,76 @@ final class TransitStore {
         case .started(let ride):
             currentRide = ride
         case .ended:
-            currentRide = nil
-            lastRideEndedAt = .now
+            rideEnded()
         case nil:
             if currentRide != detector.ride { currentRide = detector.ride }
+        }
+        updateRideProgress()
+    }
+
+    private func rideEnded() {
+        currentRide = nil
+        rideProgress = nil
+        lastRideEndedAt = .now
+        reminders.rideEnded()
+    }
+
+    // MARK: Ride progress
+
+    /// `rideProgress`, only while riding toward the current get-off reminder's stop.
+    var activeRideProgress: RideProgress? {
+        guard currentRide != nil, let progress = rideProgress, progress.stopID == reminders.getOff?.stopID else { return nil }
+        return progress
+    }
+
+    /// Recomputes stops left from the ridden bus's position (every bus refresh) and the arrival
+    /// (at most every 30 s, or when the count changes). Keeps the last value while the bus is
+    /// briefly missing from the feed. Sends "Your stop is next" when the count drops to 1.
+    func updateRideProgress() {
+        guard currentRide != nil, let reminder = reminders.getOff else {
+            rideProgress = nil
+            return
+        }
+        guard let bus = rideBus, let pattern = pattern(for: bus) else { return }
+        let previous = rideProgress?.stopID == reminder.stopID ? rideProgress : nil
+        let upcoming = upcomingStopPositions(of: bus, on: pattern)
+        let stopsLeft: Int
+        if bus.isAtStop, bus.stopCode == reminder.stopID {
+            stopsLeft = 0
+        } else if let left = RideProgress.stopsLeft(to: reminder.stopID, upcoming: upcoming, stopCodes: pattern.stopCodes) {
+            stopsLeft = left
+        } else if let previous, previous.stopsLeft <= 1 {
+            // It was next and isn't ahead any more: the bus is at the stop or just past it.
+            stopsLeft = 0
+        } else {
+            // Not on this bus's way (wrong direction, or another route's stop).
+            rideProgress = nil
+            return
+        }
+
+        var progress = previous ?? RideProgress(stopID: reminder.stopID, stopName: reminder.stopName, stopsLeft: stopsLeft)
+        let countChanged = previous?.stopsLeft != stopsLeft
+        progress.stopsLeft = stopsLeft
+        if stopsLeft == 0 { progress.arrival = nil }
+        rideProgress = progress
+
+        if stopsLeft == 1, let before = previous?.stopsLeft, before > 1 { reminders.notifyGetOff() }
+        // Marks it notified, so it's forgotten once the user is past the stop (`checkGetOff`).
+        if stopsLeft == 0 { reminders.notifyGetOff(atStop: true) }
+
+        guard stopsLeft > 0, countChanged || arrivalPredictedAt.timeIntervalSinceNow < -30, !isPredictingArrival else { return }
+        let destination = upcoming[stopsLeft - 1]
+        let positions = stopsLeft == 1 ? [destination] : [upcoming[0], destination]
+        isPredictingArrival = true
+        arrivalPredictedAt = .now
+        Task {
+            defer { isPredictingArrival = false }
+            let predicted = await predictArrivals(of: bus, on: pattern, at: positions)
+            guard let arrival = predicted.last(where: { $0.position == destination }),
+                rideProgress?.stopID == reminder.stopID, (rideProgress?.stopsLeft ?? 0) > 0
+            else { return }
+            rideProgress?.arrival = arrival.time
+            rideProgress?.isLiveArrival = arrival.isLive
         }
     }
 
@@ -371,12 +442,12 @@ final class TransitStore {
         let ride = BusRide(busID: bus.id, routeID: bus.routeID, patternName: bus.patternName, startedAt: .now, lastMatchedAt: .now)
         detector.start(ride, report: bus.updatedAt)
         currentRide = ride
+        updateRideProgress()
     }
 
     func debugEndRide() {
         detector.end()
-        currentRide = nil
-        lastRideEndedAt = .now
+        rideEnded()
     }
     #endif
 
@@ -388,6 +459,7 @@ final class TransitStore {
         await reminders.setGetOff(
             at: stop, previousStop: previousStop(before: stop.id, routeID: route),
             routeID: route, from: lastFix)
+        updateRideProgress()
     }
 
     /// Re-checks departure reminders against fresh predictions and the current walk to the stop.

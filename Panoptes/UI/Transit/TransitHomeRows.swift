@@ -16,19 +16,75 @@ struct RideRow: View {
                 Text("On the \(route?.name ?? ride.routeID) bus")
                     .font(.headline)
                     .lineLimit(2)
-                Group {
-                    if let bus = transit.rideBus, let next = transit.upcomingStops(of: bus, limit: 1).first {
-                        Text("Next stop: \(next.name)")
-                    } else {
-                        Text("Bus \(ride.busID)")
+                if let progress = transit.activeRideProgress {
+                    RideProgressLine(progress: progress)
+                } else {
+                    Group {
+                        if let bus = transit.rideBus, let next = transit.upcomingStops(of: bus, limit: 1).first {
+                            Text("Next stop: \(next.name)")
+                        } else {
+                            Text("Bus \(ride.busID)")
+                        }
                     }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// "3 stops left · 6 min to Squires", or "Your stop is next · 1 min" in orange.
+struct RideProgressLine: View {
+    let progress: RideProgress
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            let parts = [progress.headline, progress.timeLeftText(now: context.date)].compactMap(\.self)
+            Text(parts.joined(separator: " · "))
+                .font(.subheadline.weight(progress.stopsLeft <= 1 ? .semibold : .regular))
+                .foregroundStyle(progress.stopsLeft <= 1 ? Color.orange : .secondary)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(.default, value: progress.stopsLeft)
+        }
+    }
+}
+
+/// The ride's destination: stop name, stops left and arrival. Top of Your Ride.
+struct RideProgressCard: View {
+    let progress: RideProgress
+    @Environment(TransitStore.self) private var transit
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            HStack(alignment: .top, spacing: 12) {
+                let symbol = progress.stopsLeft <= 1 ? "bell.and.waves.left.and.right.fill" : "mappin.and.ellipse"
+                IconTile(symbol: symbol, color: .orange)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(progress.headline)
+                        .font(.title3.bold())
+                        .foregroundStyle(progress.stopsLeft <= 1 ? Color.orange : .primary)
+                        .contentTransition(.numericText())
+                    Text("Get off at \(progress.stopName)")
+                        .lineLimit(2)
+                    if let arrival = progress.arrival, let left = progress.timeLeftText(now: context.date) {
+                        let time = arrival.formatted(date: .omitted, time: .shortened)
+                        Text("Arrives \(time) · \(left)\(progress.isLiveArrival ? "" : " (estimated)")")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                Button("Cancel") { transit.reminders.cancelGetOff() }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Cancel get-off reminder")
+            }
+            .padding(.vertical, 4)
+            .animation(.default, value: progress.stopsLeft)
+        }
     }
 }
 
@@ -41,7 +97,7 @@ struct GetOffReminderRow: View {
             IconTile(symbol: "bell.badge.fill", color: .orange)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Get off at \(reminder.stopName)").lineLimit(2)
-                Text("You'll be reminded about one stop before.")
+                Text(reminder.notifiedAt == nil ? "You'll be reminded about one stop before." : "Reminder sent.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

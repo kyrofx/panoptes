@@ -95,3 +95,6 @@ Full design: [docs/SECURITY.md](../docs/SECURITY.md).
 | 2026-12-04 | Source in a private GitHub repo, `kyrofx/panoptes`, pushed at the owner's request on 2026-12-04 | Owner |
 | 2026-12-04 | CI with plain `xcodebuild` and an App Store Connect API key (no fastlane): build and test on every push and PR, CodeQL, Dependabot for Actions; tagged releases archive, upload to TestFlight and can submit for review | Owner |
 | 2026-12-05 | Export compliance: `ITSAppUsesNonExemptEncryption` is `false`. The app uses only Apple's built-in encryption (CryptoKit, system TLS). With `true`, App Store Connect rejects uploads that have no `ITSEncryptionExportComplianceCode` | Owner |
+| 2026-12-05 | No location pill in the status bar / Dynamic Island while Panoptes is closed, when the user allows Always. With only When In Use, iOS needs the background activity session that shows it, so it stays | Owner |
+| 2026-12-05 | Ride progress (stops left, time until the stop, "Your stop is next") shows in the app only, in the ride row and on Your Ride. A Live Activity on the Lock Screen / Dynamic Island was not built yet | Assumed, to confirm |
+| 2026-12-05 | Go on a transit option in Route Options also sets the get-off reminder for its drop-off stop | Assumed, to confirm |

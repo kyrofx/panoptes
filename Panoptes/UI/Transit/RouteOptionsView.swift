@@ -197,6 +197,10 @@ struct RouteOptionsView: View {
 
     private func go(_ option: RouteOption) {
         if let plan = option.transit {
+            // The drop-off stop becomes the ride's destination: stops left and "Your stop is next".
+            if transit.reminders.getOff?.stopID != plan.alightStop.id {
+                Task { await transit.remindToGetOff(at: plan.alightStop, routeID: plan.routeID) }
+            }
             Directions.openInMaps(to: plan.boardStop.coordinate, name: plan.boardStop.name, mode: MKLaunchOptionsDirectionsModeWalking)
         } else if let target = destinationCoordinate {
             Directions.openInMaps(to: target, name: destinationName, mode: option.mode.mapsMode)

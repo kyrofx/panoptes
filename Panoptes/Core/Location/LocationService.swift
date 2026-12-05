@@ -1,9 +1,11 @@
 import CoreLocation
 import Observation
+import UIKit
 
 /// Owns location authorization and the live update stream.
 /// Uses `CLLocationUpdate.liveUpdates`, which pauses itself while the device is still
-/// (adaptive tracking), plus a background activity session to keep running when closed.
+/// (adaptive tracking), with When In Use access, and CLLocationManager updates with Always
+/// access, so no location indicator shows while Panoptes is closed (see `Mode`).
 @Observable
 final class LocationService: NSObject, CLLocationManagerDelegate {
     private(set) var authorization: CLAuthorizationStatus
@@ -65,8 +67,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             isPreciseLocation = precise
             if status != .notDetermined { resumeAuthorizationWaiter() }
             if wantsUpdates {
-                if canTrack, updatesTask == nil { start() }
-                if hasAlways { self.manager.startMonitoringSignificantLocationChanges() }
+                // Switches between the two ways of tracking when access changes (e.g. in Settings).
+                if canTrack { start() } else { stopUpdates() }
             }
         }
     }
@@ -78,42 +80,102 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     // MARK: Updates
 
+    /// How updates are coming in.
+    /// - `live`: When In Use access. `CLLocationUpdate.liveUpdates` plus a background activity
+    ///   session, without which updates stop seconds after Panoptes leaves the screen. iOS shows
+    ///   the blue location pill while that session runs in the background, and that can't be avoided.
+    /// - `standard`: Always access. CLLocationManager updates with background updates allowed and
+    ///   the indicator off, so nothing shows while Panoptes is closed. (liveUpdates without the
+    ///   session stop in the background even with Always.) Updates pause when the phone sits still;
+    ///   significant-change monitoring, or opening the app, starts them again.
+    private enum Mode { case off, live, standard }
+
+    @ObservationIgnored private var mode: Mode = .off
+    @ObservationIgnored private var isPaused = false
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var activeObserver: NSObjectProtocol?
+
     func start() {
         wantsUpdates = true
-        guard canTrack, updatesTask == nil else { return }
+        guard canTrack else { return }
+        let wanted: Mode = hasAlways ? .standard : .live
+        guard wanted != mode else { return }
+        stopUpdates()
+        mode = wanted
         isRunning = true
+        generation += 1
         serviceSession = CLServiceSession(authorization: .whenInUse)
-        backgroundSession = CLBackgroundActivitySession()
-        if hasAlways { manager.startMonitoringSignificantLocationChanges() }
 
-        updatesTask = Task { [weak self] in
-            do {
-                for try await update in CLLocationUpdate.liveUpdates(.default) {
-                    guard let self else { return }
-                    self.isStationary = update.stationary
-                    if let location = update.location {
-                        self.location = location
-                        self.onUpdate?(location)
-                    }
+        switch wanted {
+        case .standard:
+            manager.allowsBackgroundLocationUpdates = true
+            manager.showsBackgroundLocationIndicator = false
+            manager.pausesLocationUpdatesAutomatically = true
+            manager.activityType = .other
+            manager.desiredAccuracy = kCLLocationAccuracyBest
+            manager.distanceFilter = kCLDistanceFilterNone
+            manager.startUpdatingLocation()
+            manager.startMonitoringSignificantLocationChanges()
+            if activeObserver == nil {
+                activeObserver = NotificationCenter.default.addObserver(
+                    forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.resumeIfPaused() }
                 }
-            } catch {
-                // Stream ended (e.g. authorization revoked); allow a restart later.
             }
-            self?.updatesTask = nil
-            self?.isRunning = false
+        case .live:
+            backgroundSession = CLBackgroundActivitySession()
+            let generation = generation
+            updatesTask = Task { [weak self] in
+                do {
+                    for try await update in CLLocationUpdate.liveUpdates(.default) {
+                        guard let self else { return }
+                        self.isStationary = update.stationary
+                        if let location = update.location { self.deliver(location) }
+                    }
+                } catch {
+                    // Stream ended (e.g. authorization revoked); allow a restart later.
+                }
+                guard let self, self.generation == generation else { return }
+                self.updatesTask = nil
+                self.mode = .off
+                self.isRunning = false
+            }
+        case .off:
+            break
         }
     }
 
     func stop() {
         wantsUpdates = false
+        stopUpdates()
+        manager.stopMonitoringSignificantLocationChanges()
+    }
+
+    private func stopUpdates() {
         updatesTask?.cancel()
         updatesTask = nil
+        manager.stopUpdatingLocation()
         backgroundSession?.invalidate()
         backgroundSession = nil
         serviceSession?.invalidate()
         serviceSession = nil
-        manager.stopMonitoringSignificantLocationChanges()
+        mode = .off
+        isPaused = false
         isRunning = false
+    }
+
+    private func deliver(_ fix: CLLocation) {
+        if let last = location, fix.timestamp <= last.timestamp { return }
+        location = fix
+        onUpdate?(fix)
+    }
+
+    private func resumeIfPaused() {
+        guard mode == .standard, isPaused else { return }
+        isPaused = false
+        isStationary = false
+        manager.startUpdatingLocation()
     }
 
     /// A single fresh fix, used for "find my device" style requests.
@@ -129,6 +191,19 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        // Significant-change wakeups land here; the live stream handles normal updates.
+        // Standard updates, and significant-change wakeups (which also restart paused updates).
+        MainActor.assumeIsolated {
+            guard mode == .standard else { return }
+            resumeIfPaused()
+            isStationary = false
+            for fix in locations { deliver(fix) }
+        }
+    }
+
+    nonisolated func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
+        MainActor.assumeIsolated {
+            isPaused = true
+            isStationary = true
+        }
     }
 }
