@@ -18,7 +18,7 @@ xcodegen generate
 open Panoptes.xcodeproj
 ```
 
-The Xcode project is generated from [`project.yml`](project.yml). Edit that file, not the `.xcodeproj`.
+The Xcode project is generated from [`project.yml`](project.yml). Edit that file, not the `.xcodeproj`. Use the XcodeGen version pinned in [`ci.yml`](.github/workflows/ci.yml) (`XCODEGEN_VERSION`, currently 2.45.3): another version writes a different project file and CI fails the sync check.
 
 ## Configure
 

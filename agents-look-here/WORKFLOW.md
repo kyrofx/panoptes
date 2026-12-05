@@ -9,7 +9,7 @@ xcodebuild -project Panoptes.xcodeproj -scheme Panoptes -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
 ```
 
-New Swift files under `Panoptes/` are picked up by `xcodegen generate`; no project edits needed. Build both Debug and Release before calling something done (demo code is `#if DEBUG`).
+New Swift files under `Panoptes/` are picked up by `xcodegen generate`; no project edits needed. Generate with the XcodeGen version pinned as `XCODEGEN_VERSION` in `.github/workflows/ci.yml` (2.45.3). Homebrew installs the latest release, which writes a different project file (`LastUpgradeCheck`, target order) and fails CI's sync check; if `xcodegen --version` differs, use the release zip from GitHub instead. To move to a newer XcodeGen, update `XCODEGEN_VERSION` and `XCODEGEN_SHA256` together and commit the regenerated project. Build both Debug and Release before calling something done (demo code is `#if DEBUG`).
 
 ## Run and verify
 

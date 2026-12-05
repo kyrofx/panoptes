@@ -31,9 +31,11 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   # Simulator from the xcode-27 image's iOS 27.2 runtime.
   TEST_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=27.2
-  # Version used to generate the committed project. A different version can
-  # produce a different project file; the check warns when they differ.
+  # Version used to generate the committed project. A different version
+  # produces a different project file, so CI installs exactly this release
+  # (Homebrew only offers the latest). Update both values together.
   XCODEGEN_VERSION: 2.45.3
+  XCODEGEN_SHA256: 0c90f4d28ca57335f9fa78cf5bf6dabfe20a232036dabe36de2eef79cb7c0878
 
 jobs:
   lint:
@@ -64,16 +66,15 @@ jobs:
           persist-credentials: false
 
       - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-          HOMEBREW_NO_ENV_HINTS: "1"
         run: |
-          brew install xcodegen
-          installed="$(xcodegen --version | awk '{print $NF}')"
-          echo "XcodeGen $installed"
-          if [ "$installed" != "$XCODEGEN_VERSION" ]; then
-            echo "::warning::XcodeGen $installed differs from $XCODEGEN_VERSION used for the committed project. If the check below fails only on formatting, regenerate with $installed or update XCODEGEN_VERSION."
-          fi
+          dir="$RUNNER_TEMP/xcodegen"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $dir/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$dir/xcodegen.zip" -d "$dir"
+          echo "$dir/xcodegen/bin" >> "$GITHUB_PATH"
+          "$dir/xcodegen/bin/xcodegen" --version
 
       - name: Regenerate project
         run: xcodegen generate
