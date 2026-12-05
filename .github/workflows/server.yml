@@ -1,0 +1,102 @@
+# Panoptes server: typecheck, tests, and a Docker build with a /healthz smoke test.
+#
+# Runs on pull requests and pushes to main that touch the server, the share viewer it
+# serves (copied into the image from docs/), or this workflow.
+
+name: Server
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "docs/share-viewer.*"
+      - ".github/workflows/server.yml"
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "docs/share-viewer.*"
+      - ".github/workflows/server.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Typecheck and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Same version as the runtime image in server/Dockerfile.
+          node-version: "26.14.0"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      # No install scripts (server/.npmrc also sets ignore-scripts).
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build context is the repository root, as on Dokploy.
+      - name: Build
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: docker build -f server/Dockerfile -t panoptes-server:ci .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name panoptes -p 127.0.0.1:8080:8080 -e OIDC_CLIENT_IDS=ci-smoke-test panoptes-server:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz; then break; fi
+            sleep 1
+          done
+          echo
+          curl -fsS http://127.0.0.1:8080/healthz | grep -q '"status":"ok"'
+          # The API refuses requests without a token.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v1/circles)" = "401"
+          # The server runs as the unprivileged node user.
+          test "$(docker exec panoptes id -u)" = "1000"
+          # The image's own HEALTHCHECK command passes.
+          docker exec panoptes node dist/healthcheck.js
+
+      - name: Container logs
+        if: always()
+        run: docker logs panoptes || true
+
+      - name: Clean up
+        if: always()
+        run: docker rm -f panoptes || true
