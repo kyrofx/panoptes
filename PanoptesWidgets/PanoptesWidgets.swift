@@ -6,6 +6,7 @@ import WidgetKit
 struct PanoptesWidgets: WidgetBundle {
     var body: some Widget {
         SOSControl()
+        RideLiveActivity()
     }
 }
 

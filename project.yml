@@ -61,6 +61,7 @@ targets:
             CFBundleURLSchemes:
               - dog.kyro.panoptes
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
     dependencies:
       - target: PanoptesWidgets
     scheme:
@@ -79,7 +80,8 @@ targets:
         com.apple.developer.usernotifications.time-sensitive: true
         com.apple.developer.weatherkit: true
 
-  # Control Center / Lock Screen / Action button control for Emergency SOS.
+  # Control Center / Lock Screen / Action button control for Emergency SOS, and the bus ride
+  # Live Activity.
   PanoptesWidgets:
     type: app-extension
     platform: iOS

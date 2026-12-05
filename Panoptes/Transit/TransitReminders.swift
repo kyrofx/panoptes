@@ -40,8 +40,13 @@ nonisolated struct DepartureReminder: Codable, Hashable, Identifiable, Sendable 
 @Observable
 final class TransitReminders {
     private(set) var getOff: GetOffReminder? = TransitReminders.load(GetOffReminder.self, key: "transit.getOff") {
-        didSet { Self.store(getOff, key: "transit.getOff") }
+        didSet {
+            Self.store(getOff, key: "transit.getOff")
+            onGetOffChange?()
+        }
     }
+    /// Called after the get-off reminder is set, changed or cleared (the ride Live Activity).
+    @ObservationIgnored var onGetOffChange: (() -> Void)?
     private(set) var departures: [DepartureReminder] =
         TransitReminders.load([DepartureReminder].self, key: "transit.departureReminders") ?? []
     {

@@ -57,6 +57,7 @@ final class TransitStore {
     @ObservationIgnored private var stopIndexCache: [String: [Int]] = [:]
     @ObservationIgnored private var activeObserver: NSObjectProtocol?
     @ObservationIgnored private(set) var lastFix: CLLocation?
+    @ObservationIgnored private let rideActivity = RideActivityController()
     @ObservationIgnored private var arrivalPredictedAt: Date = .distantPast
     @ObservationIgnored private var isPredictingArrival = false
 
@@ -67,9 +68,13 @@ final class TransitStore {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                // A Live Activity that couldn't start in the background can start now.
+                self.syncRideActivity()
                 Task { await self.recheckDepartureReminders() }
             }
         }
+        reminders.onGetOffChange = { [weak self] in self?.syncRideActivity() }
+        syncRideActivity()
     }
 
     var sortedRoutes: [BTRoute] {
@@ -365,6 +370,7 @@ final class TransitStore {
         rideProgress = nil
         lastRideEndedAt = .now
         reminders.rideEnded()
+        syncRideActivity()
     }
 
     // MARK: Ride progress
@@ -379,6 +385,7 @@ final class TransitStore {
     /// (at most every 30 s, or when the count changes). Keeps the last value while the bus is
     /// briefly missing from the feed. Sends "Your stop is next" when the count drops to 1.
     func updateRideProgress() {
+        defer { syncRideActivity() }
         guard currentRide != nil, let reminder = reminders.getOff else {
             rideProgress = nil
             return
@@ -423,7 +430,22 @@ final class TransitStore {
             else { return }
             rideProgress?.arrival = arrival.time
             rideProgress?.isLiveArrival = arrival.isLive
+            syncRideActivity()
         }
+    }
+
+    /// Brings the ride Live Activity up to date: started for the get-off reminder, "Waiting for
+    /// your bus" until riding toward it, then stops left and minutes; ended without a reminder.
+    func syncRideActivity() {
+        let reminder = reminders.getOff
+        let progress = activeRideProgress
+        let routeID = currentRide?.routeID ?? reminder?.routeID
+        let route = routeID.flatMap { routes[$0] }
+        let state = RideActivityAttributes.ContentState(
+            routeID: routeID, routeColorHex: route?.colorHex, routeTextColorHex: route?.textColorHex,
+            stopsLeft: progress?.stopsLeft, minutesLeft: progress?.minutesLeft(), arrival: progress?.arrival,
+            isLiveArrival: progress?.isLiveArrival ?? false)
+        rideActivity.sync(stopID: reminder?.stopID, stopName: reminder?.stopName, state: state)
     }
 
     /// The live bus being ridden, if it's in the latest bus list.

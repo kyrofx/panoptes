@@ -14,6 +14,10 @@ Problems already hit in this codebase, and the fix. Add to this list.
 - **The simulator has no battery level** (`UIDevice.batteryLevel` is -1). The UI shows "Unavailable".
 - **Location permission:** ask When In Use first, then Always. `LocationService.requestAuthorization` does both with a timeout, and restarts updates when permission arrives later.
 - **`confirmationDialog` is a popover on iOS 26.** Attach it to the button, or the arrow points at the middle of the list.
+- **Live Activities can only be started while the app is in the foreground.** Updating and ending work from the background. `RideActivityController` starts the ride activity when the get-off reminder is set (the user is in the app then) and retries at the next sync if that failed.
+- **`Activity.activities` is empty right after launch.** Looking up the previous process's activity in `init` finds nothing, and a second one gets started. `RideActivityController.sync` adopts a running activity for the same stop on first use and ends any others.
+- **End Live Activities by id captured before the `Task`.** `end()` that ends "all activities" inside a task also ends the one started right after it (a new stop).
+- **In the simulator, a Live Activity plus background location puts a "BackgroundLocation" element in the Dynamic Island,** even with Always access and `showsBackgroundLocationIndicator = false`. SpringBoard ranks it with the activity, so the activity only shows as the small detached circle (stops left), never the compact view. Without the activity there is no visible pill, just the small arrow by the clock. Dropping the `CLServiceSession` didn't change it. Check on a device before changing anything: look for `SystemApertureMediation` "Elements ordered by promotion" in the SpringBoard log.
 
 - **MapKit reverse geocoding is rate-limited** (`MKError.loadingThrottled`, roughly dozens a minute). `PlaceNamer` runs lookups one at a time, caches them on disk, matches cached names within 80 m, and pauses for a minute after a throttle error. Geocode one point per area (cities) rather than every stay.
 - **`MKPointsOfInterestRequestMaxRadius` is `MKLocalPointsOfInterestRequest.maxRadius` in Swift**, and the `.airportTerminal` POI category is iOS 27 only (deployment target is 26). Use `.airport`.
@@ -41,6 +45,7 @@ Problems already hit in this codebase, and the fix. Add to this list.
 - "non-Sendable type ... cannot exit main actor-isolated context" in task groups: make the captured type `nonisolated` and `Sendable`, capture it in a local `let`, or loop sequentially.
 - Returning a tuple from a `nonisolated` async function into a task group tripped a compiler bug ("region-based isolation checker does not understand"). Return a small `Sendable` struct instead (`BTPatternResult`).
 - Delegates: use `self.manager`, not the `manager` parameter, inside `MainActor.assumeIsolated`, or the compiler complains about sending a non-Sendable value.
+- **`Activity` (ActivityKit) isn't Sendable**, so capturing one in a `Task` fails with "sending ... risks causing data races". Pass the id and look it up again inside a `nonisolated static` function (`RideActivityController.update`/`end`).
 
 - **Approachable concurrency runs a plain `nonisolated func ... async` on the caller's actor.** Called from a view, it runs on the main actor. Heavy work needs `@concurrent` (Core/Insights uses it, with a DEBUG `dispatchPrecondition(condition: .notOnQueue(.main))`).
 - **Whole-history loads are expensive on the main actor** (about 2.6 s for 100k samples on a Mac, fetched in 2000-row batches). `InsightsStore` caches the analysis and, when only newer samples were added, fetches just those. Use `InsightsStore.shared.load(model)`, don't fetch all of history in a view.
