@@ -171,17 +171,25 @@ describe('signing key rotation', () => {
 });
 
 describe('repeated authentication failures', () => {
-  it('throttles an IP after too many invalid tokens', async () => {
+  it('throttles invalid tokens from an IP without locking out valid ones', async () => {
     const h = await startHarness();
     try {
       let status = 0;
-      for (let i = 0; i < 40 && status !== 429; i++) {
+      let failures = 0;
+      for (; failures < 40 && status !== 429; failures++) {
         status = (await fetch(`${h.base}/v1/circles`, { headers: { authorization: 'Bearer a.b.c' } })).status;
       }
       assert.equal(status, 429);
-      // Even a valid token is refused from that IP until the bucket refills.
+      assert.equal(failures, 31, '30 failures are answered with 401, then 429');
+      const throttled = await fetch(`${h.base}/v1/circles`, { headers: { authorization: 'Bearer a.b.c' } });
+      assert.equal(throttled.status, 429);
+      assert.ok(Number(throttled.headers.get('retry-after')) >= 1);
+      // A valid token from the same address (carrier NAT, a shared proxy) still works.
       const valid = await fetch(`${h.base}/v1/circles`, { headers: { authorization: `Bearer ${await h.issuer.token('alice')}` } });
-      assert.equal(valid.status, 429);
+      assert.equal(valid.status, 200);
+      const url = `${h.base.replace('http', 'ws')}/v1/realtime`;
+      assert.equal(await upgradeStatus(url, { authorization: 'Bearer a.b.c' }), 429);
+      assert.equal(await upgradeStatus(url, { authorization: `Bearer ${await h.issuer.token('alice')}` }), 101);
     } finally {
       await h.close();
     }

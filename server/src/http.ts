@@ -130,17 +130,23 @@ export function takeOrThrow(ctx: Context, name: LimitName, key: string): void {
 
 /**
  * Authenticates a request (REST or WebSocket upgrade): Aegis access token, then the optional
- * Panoptes-Key-Id. Repeated failures from one IP are throttled before any verification work.
+ * Panoptes-Key-Id.
+ *
+ * A valid token is always accepted, so one client sending garbage can't lock out others behind
+ * the same address (carrier NAT, or a proxy whose client IP header isn't configured). Invalid
+ * tokens cost the IP a token from an auth-failure bucket; once it's empty they get 429 instead
+ * of 401. Verification itself is local and cheap (the JWKS refetch has its own cooldown), and
+ * the per-IP request limit bounds it.
  */
 export async function authenticateHeaders(ctx: Context, headers: IncomingHttpHeaders, ip: string): Promise<Caller> {
-  if (!ctx.limiter.peek('ipAuthFailures', ip)) throw tooMany(60);
   let claims;
   try {
     claims = await ctx.verifier.verify(TokenVerifier.bearer(headers.authorization));
   } catch (error) {
     if (error instanceof AuthError) {
       if (error.status === 401) {
-        ctx.limiter.take('ipAuthFailures', ip);
+        const throttle = ctx.limiter.take('ipAuthFailures', ip);
+        if (!throttle.ok) throw tooMany(throttle.retryAfterSec);
         throw new HttpError(401, error.message, { 'WWW-Authenticate': 'Bearer error="invalid_token"' });
       }
       throw new HttpError(503, error.message, { 'Retry-After': '10' });

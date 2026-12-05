@@ -121,7 +121,12 @@ export async function createServer(options: ServerOptions): Promise<PanoptesServ
     log,
     now,
     limiter: new RateLimiter(now),
-    ip: new ClientIpResolver(config.proxy.clientIpHeader, config.proxy.trustedProxies),
+    ip: new ClientIpResolver(config.proxy.clientIpHeader, config.proxy.trustedProxies, () =>
+      log.warn(
+        'requests come through a proxy but CLIENT_IP_HEADER is none: every client shares one IP in the rate limits. ' +
+          'Set CLIENT_IP_HEADER (cf-connecting-ip behind Cloudflare)',
+      ),
+    ),
     verifier: new TokenVerifier(config.oidc, log, options.verifier),
     profiles,
     relations: new Relations(sql, now),

@@ -16,10 +16,16 @@ export function normalizeIp(address: string | undefined): string {
 
 export class ClientIpResolver {
   private readonly trusted = new net.BlockList();
+  private proxyHintReported = false;
 
   constructor(
     private readonly header: ClientIpHeader,
     trustedProxies: string[],
+    /**
+     * Called once if CLIENT_IP_HEADER is `none` but requests arrive from a trusted proxy that
+     * adds forwarding headers: every client then shares the proxy's IP in the rate limits.
+     */
+    private readonly onUnusedProxyHeaders: () => void = () => {},
   ) {
     for (const entry of trustedProxies) {
       const [address, prefixText] = entry.split('/');
@@ -46,7 +52,18 @@ export class ClientIpResolver {
 
   resolve(req: IncomingMessage): string {
     const peer = normalizeIp(req.socket.remoteAddress);
-    if (this.header === 'none' || !this.isTrusted(peer)) return peer;
+    if (this.header === 'none') {
+      if (
+        !this.proxyHintReported &&
+        (req.headers['x-forwarded-for'] !== undefined || req.headers['cf-connecting-ip'] !== undefined) &&
+        this.isTrusted(peer)
+      ) {
+        this.proxyHintReported = true;
+        this.onUnusedProxyHeaders();
+      }
+      return peer;
+    }
+    if (!this.isTrusted(peer)) return peer;
 
     if (this.header === 'cf-connecting-ip') {
       const value = req.headers['cf-connecting-ip'];

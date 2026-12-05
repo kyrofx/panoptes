@@ -57,7 +57,7 @@ fall back to a permissive default; the server refuses to start instead.
 | `APNS_KEY_P8` | unset | **Secret.** The `.p8` key, base64-encoded (`base64 -i AuthKey_XXXX.p8`). Raw PEM also works |
 | `APNS_TOPIC` | `dog.kyro.panoptes` | Bundle ID. Push to Talk uses `<topic>.voip-ptt` |
 | `APNS_ENV` | `production` | `production` or `sandbox`. Only a fallback: each device says which environment its token belongs to (`apnsEnvironment`) and is pushed there |
-| `CLIENT_IP_HEADER` | `none` | Where the client IP for rate limits comes from: `none` (the TCP peer), `cf-connecting-ip` or `x-forwarded-for`. Behind Cloudflare, set `cf-connecting-ip` |
+| `CLIENT_IP_HEADER` | `none` | Where the client IP for rate limits comes from: `none` (the TCP peer), `cf-connecting-ip` or `x-forwarded-for`. **Set it on Dokploy** (`cf-connecting-ip` behind Cloudflare). With `none` behind a proxy, every client shares the proxy's IP in the per-IP limits; the server logs a warning once when it sees this |
 | `TRUSTED_PROXIES` | `127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7` | CIDRs whose forwarding headers are believed (Traefik on the Docker network). A header from any other peer is ignored |
 | `VIEWER_DIR` | `../docs` (image: `/app/viewer`) | Directory with `share-viewer.html/.js/.css` |
 | `INVITE_URL_BASE` | `dog.kyro.panoptes://join/` | Prefix of invite URLs |
@@ -70,14 +70,15 @@ everything works except notifications when the app is closed.
 
 ## Deploying on Dokploy
 
-Create an **Application** with:
+Create an application built from this repository with these settings (the field names in
+Dokploy's UI may differ slightly):
 
 | Setting | Value |
 |---|---|
 | Source | this repository, branch `main` |
 | Build type | Dockerfile |
-| Build path (context) | `/` (the **repository root**; the image copies the viewer from `docs/`) |
-| Dockerfile path | `server/Dockerfile` |
+| Build context | the **repository root** (the image copies the viewer from `docs/`) |
+| Dockerfile | `server/Dockerfile` |
 | Container port | `8080` |
 | Domain | `panoptes.kyro.dog`, HTTPS on, container port 8080 |
 | Health check | `GET /healthz`, which returns `200 {"status":"ok"}` (the image also has a Docker `HEALTHCHECK`) |
@@ -86,7 +87,9 @@ Create an **Application** with:
 | Environment | `OIDC_CLIENT_IDS`, `AEGIS_API_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY_P8`, `CLIENT_IP_HEADER=cf-connecting-ip` |
 
 `server/Dockerfile.dockerignore` limits the build context to the server sources and the three
-viewer files. BuildKit, which Dokploy uses, reads it automatically for that Dockerfile.
+viewer files. BuildKit reads it automatically for that Dockerfile (verified with local Docker;
+not verified on Dokploy's builder). If a builder ignores it, nothing changes in the image: every
+`COPY` names its files explicitly.
 
 The image:
 
@@ -100,7 +103,8 @@ Cloudflare and Traefik:
 - Enable WebSockets on the Cloudflare zone, and use SSL mode Full (strict).
 - docs/API.md asks for TLS 1.3 only with the hybrid `X25519MLKEM768` exchange. TLS ends at
   Cloudflare and Traefik, not in Node, so set this there: minimum TLS 1.3 for
-  `panoptes.kyro.dog` at Cloudflare. Cloudflare offers X25519MLKEM768 by default.
+  `panoptes.kyro.dog` at Cloudflare, and check in Cloudflare's settings that post-quantum key
+  agreement is offered to visitors.
 - With `CLIENT_IP_HEADER=cf-connecting-ip`, the header is believed only from `TRUSTED_PROXIES`,
   which is Traefik. If the origin can also be reached without going through Cloudflare, a client
   can set its own `CF-Connecting-IP` and dodge the per-IP limits. Firewall the origin to
@@ -175,10 +179,13 @@ invite codes: the route pattern is logged, never the raw path.
   - jose `jwtVerify` checks the signature against the JWKS found through discovery, `iss`,
     `aud`, `typ at+jwt`, `exp`/`nbf`/`iat` with leeway, the algorithm allowlist, the maximum
     token age, and that `sub`, `exp` and `iat` are present.
-  - The client ID is checked against `OIDC_CLIENT_IDS`.
+  - The client ID is checked against `OIDC_CLIENT_IDS`. `scope` is not checked: the audience
+    and client ID already identify Panoptes tokens.
   - The key set is cached for 10 min. A token with an unknown `kid` triggers at most one
     refetch per 30 s.
-  - Failures cost the client IP a token from an auth-failure bucket (30, then one every 2 s).
+  - Invalid tokens cost the client IP a token from an auth-failure bucket (30, then one every
+    2 s). Once it's empty they get 429 instead of 401. A valid token is always accepted, so a
+    client sending garbage can't lock out others behind the same address.
 - **WebSocket.** The upgrade is authenticated before the socket exists:
   - Wrong path → 404. A browser `Origin` other than our own → 403.
   - Text frames only, 64 KiB each, no compression.

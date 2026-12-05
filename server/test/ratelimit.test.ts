@@ -63,6 +63,23 @@ describe('ClientIpResolver', () => {
     assert.equal(resolver.resolve(request('203.0.113.9', { 'x-forwarded-for': '198.51.100.4' })), '203.0.113.9');
   });
 
+  it('reports once when a proxy forwards client IPs that CLIENT_IP_HEADER=none ignores', () => {
+    let reports = 0;
+    const resolver = new ClientIpResolver('none', DEFAULT_TRUSTED, () => reports++);
+    resolver.resolve(request('172.18.0.2'));
+    resolver.resolve(request('203.0.113.9', { 'x-forwarded-for': '198.51.100.4' })); // not our proxy
+    assert.equal(reports, 0);
+    resolver.resolve(request('172.18.0.2', { 'x-forwarded-for': '198.51.100.4' }));
+    resolver.resolve(request('172.18.0.2', { 'cf-connecting-ip': '198.51.100.4' }));
+    assert.equal(reports, 1);
+
+    let configured = 0;
+    new ClientIpResolver('cf-connecting-ip', DEFAULT_TRUSTED, () => configured++).resolve(
+      request('172.18.0.2', { 'cf-connecting-ip': '198.51.100.4' }),
+    );
+    assert.equal(configured, 0);
+  });
+
   it('rejects a malformed TRUSTED_PROXIES entry', () => {
     assert.throws(() => new ClientIpResolver('none', ['10.0.0.0/33']));
     assert.throws(() => new ClientIpResolver('none', ['example.com']));
