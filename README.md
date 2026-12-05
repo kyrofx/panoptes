@@ -5,6 +5,8 @@ A lightweight, native SwiftUI iPhone app for private location sharing, places an
 - iOS 26+, iPhone, Swift 6, no third-party dependencies
 - Sign-in: Aegis (`auth.kyro.dog`, OpenID Connect + PKCE)
 - Live sharing: your own server, over REST + WebSocket ([docs/API.md](docs/API.md))
+- Privacy: everything you share is end-to-end encrypted with post-quantum keys; the server only routes ciphertext ([docs/SECURITY.md](docs/SECURITY.md))
+- Profile: name, username, bio and photo live in Aegis and are edited from the app
 - History and places: SwiftData, synced to the user's private iCloud
 - Transit: live Blacksburg Transit data from ridebt.org
 
@@ -24,20 +26,32 @@ Everything lives in [`Panoptes/App/AppConfig.swift`](Panoptes/App/AppConfig.swif
 
 | Setting | What to put there |
 |---|---|
-| `clientID` | A **public** client (no secret) registered in Aegis, with grant types `authorization_code` + `refresh_token` and PKCE S256 |
+| `clientID` | A **public** client (no secret, auth method None) registered in Aegis: application type Native, grant types `authorization_code` + `refresh_token`, response type `code`, PKCE S256, scopes `openid profile email offline_access profile:write` |
 | `redirectURI` | Register `dog.kyro.panoptes://oauth/callback` on that client |
+| `panoptesResource` | Must match an entry in Aegis's `OIDC_RESOURCE_SERVERS` (default `https://panoptes.kyro.dog`). Your server checks it as the access token's `aud` |
 | `apiBaseURL` | Your Panoptes server, e.g. `https://panoptes.kyro.dog/v1` |
 
 Set `DEVELOPMENT_TEAM` in `project.yml` to run on a device. iCloud sync, background location and push all need a signed build. You also need to create the iCloud container `iCloud.dog.kyro.panoptes` in your Apple Developer account.
 
 Until `clientID` is set, debug builds offer **Try the Demo**. It uses a simulated server with sample people moving around Blacksburg. Transit data is always live.
 
+## CI and releases
+
+GitHub Actions in [`.github/workflows`](.github/workflows):
+
+- **CI** (pull requests, and every push to main through Release): swift-format lint, project/`project.yml` drift check, unit tests, Release build.
+- **Release**: each push to main uploads a TestFlight build. A `vX.Y.Z` tag on a commit already on main uploads that version and submits it for App Store review.
+- **CodeQL**: Swift and workflow scanning. On a private repo, set the variable `CODE_SCANNING=true` once GitHub Code Security is enabled.
+
+Repository settings the release needs: variable `APPLE_TEAM_ID` (optionally `BUILD_NUMBER_OFFSET`), secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64 of a **team** App Store Connect API key with the Admin role), and optionally `BUILD_CERTIFICATE_P12` + `BUILD_CERTIFICATE_PASSWORD` (an exported Apple Development certificate, so runners don't create a new one each time). Details are at the top of [`release.yml`](.github/workflows/release.yml).
+
 ## Layout
 
 ```
 Panoptes/
   App/        entry point, AppConfig, AppModel (connects the services)
-  Auth/       Aegis OIDC + PKCE, Keychain
+  Auth/       Aegis OIDC + PKCE, Keychain, Aegis account API
+  Security/   end-to-end encryption (device keys, key directory, sealing)
   Core/       location stream, motion and battery, geofences (CLMonitor), history recorder, notifications
   Data/       SwiftData models (LocationSample, SavedPlace)
   Network/    server protocol, live REST/WebSocket client, demo backend

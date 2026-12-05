@@ -29,6 +29,7 @@ Problems already hit in this codebase, and the fix. Add to this list.
 
 - **`Label` inside `LabeledContent` content, or inside a List row's secondary line, gets the list's icon column width**, leaving a big gap between icon and text. Use an `HStack(spacing: 4) { Image; Text }`.
 - **Text fields that rewrite their own value in `onChange`** (invite code uppercasing) drop characters if they write back unconditionally. Only assign when the cleaned value differs.
+- **Map content ignores the app's tint.** `.accentColor` inside `MapContent` (MapCircle, MapPolyline) draws system blue. Use `Color("AccentColor")`.
 - **`.ignoresSafeArea()` on the Map must come before overlays**, or the map buttons slide under the status bar.
 - **Inside a List `Button` label, `.foregroundStyle(.primary)` still draws in the tint color** (the button sets the foreground first). Use `Color.primary` / `Color.secondary` for row text that should look like plain text.
 - **Relative date formatting on a start-of-day date reads "20 hours ago"**, not "Today". Section headers by day use `AccessLogView.dayTitle(_:)`; travel times use `TimeInterval.travelTimeText`, which never says "0 min".
@@ -48,6 +49,22 @@ Problems already hit in this codebase, and the fix. Add to this list.
 - **`AVAudioPlayerNode.scheduleBuffer(buffer)` picks the `async` overload inside async code** and then waits for playback. Pass `completionHandler: nil` explicitly.
 - **`async` calls aren't allowed in the right side of `??`** (it's an autoclosure). Compute into a `var` first.
 - **AppIntent `perform()` isn't main-actor isolated.** Mark it `@MainActor` to touch app state (`OpenSOSIntent`).
+
+## Encryption and sign-in
+
+Design and threat model: [docs/SECURITY.md](../docs/SECURITY.md).
+
+- **`E2EE.transport` is `weak`.** Whatever you assign must be retained elsewhere. `LiveBackend` is its own transport; `DemoBackend` keeps its simulated transports in a `transports` array. An inline `E2EE.transport = DemoKeyTransport(...)` is deallocated at once and the demo hit an assertion in `setUpCrypto`.
+- **Opened messages carry `freshness`.** `.duplicate` and `.old` are fine for state (a last known location) but must never trigger an action (a ping notification, an SOS). Check `opened.isFresh` before acting.
+- **The first message from a new sender arrives before its grant.** `E2EE.open` throws `missingEpochKey`, and `syncGrants` is throttled to every 10 s, except that the first miss for an epoch forces a sync (`missingSince`). Don't remove that exception, or a sender's first ping is lost.
+- **Never compare the sealed sender with nothing.** `LiveBackend.open` checks the sender inside the seal against the user id the server claims; a mismatch is dropped.
+- **Link AAD uses the link code (the URL's last path component), not the share id**, because the web viewer only knows the URL.
+- **CryptoKit sizes on iOS 26:** X-Wing public key 1216 B, encapsulated key 1120 B, ML-DSA-65 public key 1952 B. The Secure Enclave has ML-DSA but no X-Wing or Ed25519, so those keys live in the Keychain (this-device-only).
+- **Wire types used in tests must be `nonisolated`.** A main-actor `Codable` struct in a test gives "main actor-isolated conformance" errors.
+- **Aegis refresh tokens rotate, and a replayed one revokes the grant.** `AuthService.refresh` is serialized through `refreshQueue`; never refresh in parallel.
+- **Resource indicators (RFC 8707):** send both `resource` values at authorize, exactly one at code exchange and at each refresh, and no `scope` at the token endpoint. Aegis spends the refresh token *before* it checks `resource`, so an `invalid_target` on refresh means the token is gone: `tokenRequest` maps it to `invalidGrant`, which signs out.
+- **Aegis `userinfo` rejects audience-bound tokens.** The app reads the profile from `/api/account` (`AccountAPI`) with the account-audience token instead.
+- **Profile photos:** Aegis takes JPEG/PNG/WebP up to 2 MB, not HEIC. `AccountAPI.sanitizedJPEG` converts, crops and redraws (which also strips EXIF and location).
 
 ## Blacksburg Transit feed (ridebt.org)
 

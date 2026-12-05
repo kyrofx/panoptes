@@ -6,7 +6,11 @@
 Panoptes/
   App/          PanoptesApp (entry, RootView), AppModel (owns and wires every service), AppConfig,
                 AppDelegate + PushRegistrar (APNs token, silent pushes)
-  Auth/         AuthService (Aegis OIDC + PKCE, token refresh), OIDC types, Keychain
+  Auth/         AuthService (Aegis OIDC + PKCE, per-resource tokens, serialized refresh), OIDC types, Keychain,
+                AccountAPI (Aegis account API: profile, photo)
+  Security/     End-to-end encryption: DeviceIdentity (device keys), KeyDirectory (TOFU, key changes, security codes),
+                E2EE (epochs, grants, seal/open, replay window), E2EEModels (wire types), SymmetricCiphers (LinkCipher,
+                FrameCipher, SecureTransport), Transcript (length-prefixed signing input, labels)
   Core/
     Location/   LocationService (live updates, background), DeviceMonitor (battery, motion)
     Places/     GeofenceService (CLMonitor)
@@ -30,7 +34,11 @@ Panoptes/
                 Campus (Places → Virginia Tech screens, CampusMapContent for parking lots and building pins)
   Resources/    Info.plist, entitlements, Assets.xcassets
 PanoptesWidgets/ Widget extension: the Emergency SOS control (Control Center, Lock Screen, Action button)
+PanoptesTests/  Swift Testing unit tests: crypto primitives, E2EE, sign-in validation
 docs/API.md     The server contract
+docs/SECURITY.md Security design and threat model. Read it before touching Security/, Auth/ or LiveBackend
+docs/share-viewer.*  Web viewer for temporary links (the server hosts it; decrypts in the browser)
+.github/, ci/   CI, CodeQL, Dependabot, release to TestFlight / App Store Connect
 project.yml     xcodegen spec. Edit this, never the .xcodeproj
 ```
 
@@ -84,15 +92,17 @@ Lifecycle: `scenePhaseChanged(.background)` flushes history, closes the WebSocke
 ## Backend
 
 - `PanoptesBackend` is the only way the app talks to the server. `LiveBackend` implements it over REST + one WebSocket; `DemoBackend` simulates it (sample people moving around Blacksburg) for debug builds and the simulator.
-- `LiveBackend` adds `Authorization: Bearer` from `AuthService.validAccessToken()`, refreshes once on 401 and retries.
+- `LiveBackend` adds `Authorization: Bearer` from `AuthService.validAccessToken(for: .panoptes)` and `Panoptes-Key-Id`, refreshes once on 401 and retries. It is also the `KeyTransport` for `E2EE` (key directory and grants).
+- **`LiveBackend` is the encryption boundary.** Stores and views see plain wire types; `LiveBackend` seals every content field before it leaves (`E2EE.seal`, audience = the recipients' devices plus your own other devices) and opens every inbound one, checking that the sealed sender matches the user the server claims. Anything new that carries content must go through `seal`/`open` there, and `DemoBackend` relays through a simulated peer so the demo exercises the same path.
+- Profile data (name, username, photo) never goes to the Panoptes server: `AccountAPI` talks to Aegis with its own audience-bound token.
 - The WebSocket reconnects with backoff (1 s to 60 s) and pings every 25 s.
 
 ### Adding a feature that touches the server
 
 1. Add the wire types to `APIModels.swift` or `APIModels+Phase2.swift` (`nonisolated`, `Codable`, `Sendable`, camelCase).
 2. Add the method to `PanoptesBackend`, or a new `ServerEvent` case for something pushed over the socket. Route new events in `AppModel.route`.
-3. Implement it in `LiveBackend` and in `DemoBackend` (the demo must keep working).
-4. Document the endpoint or message in [docs/API.md](../docs/API.md): method, path, body, response, and what the server must do.
+3. Implement it in `LiveBackend` and in `DemoBackend` (the demo must keep working). Content goes in a sealed field: add a `SealedKind` and a content struct in `APIModels+Sealed.swift`. Only routing data (ids, timestamps, expiry) may stay in the clear.
+4. Document the endpoint or message in [docs/API.md](../docs/API.md): method, path, body, response, and what the server must do. Update [docs/SECURITY.md](../docs/SECURITY.md) if it changes what the server can see.
 5. Keep state in a store (`@Observable`, main actor). Views read stores from the environment.
 6. Update [FEATURES.md](FEATURES.md).
 

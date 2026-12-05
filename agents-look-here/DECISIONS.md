@@ -76,3 +76,20 @@ Newest at the bottom of each section. "Owner" means the owner chose it. "Assumed
 | 2026-12-04 | Virginia Tech data comes straight from the university's public endpoints, read by the app with no key: hours (`apps.students.vt.edu/{hours,rshours,schours}/Api/NonRestricted/UnitsOpenOnDay/Date/…`), menus (`foodpro.students.vt.edu/menus/API/MenuAtLocation.aspx`), libraries (LibCal `api3.libcal.com/api_hours_today.php?iid=3029`), buildings and parking (`arcgis-central.gis.vt.edu/…/vtcampusmap` FeatureServers). None is documented for outside use and none has a license. `apps.students.vt.edu`'s robots.txt allows general clients but blocks AI crawlers; routing these through the owner's server later is the fallback | Assumed, to confirm |
 | 2026-12-04 | Campus features live in a "Virginia Tech" section of the Places tab (shown within 50 km of campus or when location is unknown) and a Parking Lots toggle in the map layers menu. No new tab | Assumed, to confirm |
 | 2026-12-04 | Rec center occupancy isn't shown: it's only on a web page that disallows automated access | Assumed |
+
+## Security, accounts and delivery
+
+Full design: [docs/SECURITY.md](../docs/SECURITY.md).
+
+| Date | Decision | By |
+|---|---|---|
+| 2026-12-04 | Encryption: post-quantum TLS (X25519MLKEM768 at the edge) plus end-to-end encryption of all content. The server routes ciphertext and never sees locations, places, messages or audio | Owner ("PQ TLS + end-to-end") |
+| 2026-12-04 | E2EE primitives, all CryptoKit: X-Wing (ML-KEM-768 + X25519) HPKE to wrap per-sender epoch keys for each recipient device; ML-DSA-65 + Ed25519 hybrid signatures (both must verify) on key bundles and grants; AES-256-GCM per message with an Ed25519 signature. ML-DSA key in the Secure Enclave when available | Assumed |
+| 2026-12-04 | Keys are trusted on first use, key changes are shown in Me → Encryption, and a 60-digit security code per contact can be compared and marked verified | Assumed |
+| 2026-12-04 | Push banners name only the sender and the kind of event ("Alex sent a location"); content stays sealed | Owner |
+| 2026-12-04 | Temporary links carry their key after `#` in the URL, so the server only hosts ciphertext and the viewer page decrypts with WebCrypto | Owner |
+| 2026-12-04 | Cloudflare: TLS 1.3 on (1.2 still allowed zone-wide), SSL mode Full (strict). Recommended: TLS 1.3 minimum for panoptes.kyro.dog | Owner (settings), assumed (recommendation) |
+| 2026-12-04 | The app asks Aegis for audience-bound tokens with RFC 8707 resource indicators: one for `https://panoptes.kyro.dog`, one for the Aegis account API | Assumed |
+| 2026-12-04 | Aegis is the source of truth for name, username, bio and photo. The app reads and edits them through Aegis's account API (`/api/account`, scope `profile:write`), never through the Panoptes server | Owner |
+| 2026-12-04 | Source in a private GitHub repo, `kyrofx/panoptes`. Nothing is pushed until the owner's external security review is done | Owner |
+| 2026-12-04 | CI with plain `xcodebuild` and an App Store Connect API key (no fastlane): build and test on every push and PR, CodeQL, Dependabot for Actions; tagged releases archive, upload to TestFlight and can submit for review | Owner |

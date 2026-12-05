@@ -13,7 +13,16 @@ New Swift files under `Panoptes/` are picked up by `xcodegen generate`; no proje
 
 ## Run and verify
 
-The app has no unit tests yet. Verify features by running them in the iOS Simulator:
+Unit tests (Swift Testing, `PanoptesTests/`) cover the crypto primitives, end-to-end encryption and sign-in validation:
+
+```bash
+xcodebuild test -project Panoptes.xcodeproj -scheme Panoptes \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath build -only-testing:PanoptesTests
+```
+
+The XCTest summary line says "Executed 0 tests"; look for "Test run with N tests" instead. Run them after any change to `Security/`, `Auth/` or `LiveBackend`.
+
+Everything else is verified by running it in the iOS Simulator:
 
 1. Build, then install and launch `build/Build/Products/Debug-iphonesimulator/Panoptes.app`.
 2. On the sign-in screen tap **Try the Demo** (debug builds only, while `AppConfig.clientID` is empty).
@@ -23,6 +32,13 @@ The app has no unit tests yet. Verify features by running them in the iOS Simula
 6. Reset a permission: `xcrun simctl privacy <udid> reset motion dog.kyro.panoptes` (or `location`, `notifications`).
 
 A feature is done when it works in the demo, the server part is written down in docs/API.md, and Debug and Release both build without warnings in our files.
+
+## CI
+
+- `ci.yml`: swift-format lint (`--strict`), a check that `Panoptes.xcodeproj` matches `project.yml`, and Debug tests plus a Release build. Runs on pull requests, and through `release.yml` on pushes to main and tags. Before pushing, run `xcrun swift-format format --in-place --recursive Panoptes PanoptesWidgets PanoptesTests` and `xcodegen generate`.
+- `release.yml`: every push to main archives and uploads a TestFlight build; a `vX.Y.Z` tag on a commit already on main also submits that build for App Store review (`ci/asc_submit.sh`).
+- `codeql.yml`: CodeQL for Swift and for the workflows. On a private repo it only runs when the variable `CODE_SCANNING` is `true` (needs GitHub Code Security).
+- Secrets (App Store Connect API key, optional signing certificate) are set by the owner with `gh secret set`. Never write them into the repo. Pin every action to a full commit SHA; Dependabot keeps the pins current.
 
 ## Commit
 

@@ -18,6 +18,7 @@ Two constraints from the owner apply throughout:
 | Feature | Owner's description | Status | Notes |
 |---|---|---|---|
 | Live location | Real-time position, direction, speed and elevation | Done | `LocationService` (CLLocationUpdate.liveUpdates). Member detail shows speed, heading, elevation, floor |
+| Location display | Find My-style dot that shows GPS error | Done | `MemberLocationContent` + `LocationFixStyle`: blue dot with white ring and a translucent circle as wide as `horizontalAccuracy`. Up to 20 m precise (circle only above 10 m), 20–150 m estimated, above 150 m (or Precise Location off) an area with no dot. Gray after 15 min, labeled Precise / Estimated / Approximate / Last known on member detail |
 | Private circles | Independent friend, family and roommate groups | Done | `CircleStore`, invites by 6-character code or link |
 | Location history | Historical routes and visited locations | Done | Routes are recorded (`HistoryRecorder`). Visits come from the movement timeline (Me → History → Timeline) and Search History |
 | Location playback | Replay movements over a selected time range | Done | Me → History: pick a day, then From/To times (a To earlier than From runs into the next day). Scrub or play |
@@ -122,5 +123,16 @@ All analytics are private by default and computed on the device.
 | Travel history and visited cities | Done | Insights → Cities: one reverse geocode per ~5 km area, cached on device |
 | Time spent with consenting friends | Planned | Needs consent in both directions |
 | Commute duration and trends | Done | Insights → Commute: weekday door-to-door trips between your two most visited places; average, median, trend, chart |
-| Transit usage statistics | Partial | Insights → Transit (trips, time, distance, share) counts trips whose activity is `transit`. Nothing sets that yet on real devices; needs bus detection to tag samples |
+| Transit usage statistics | Done | Insights → Transit (trips, time, distance, share) counts trips whose activity is `transit`, which history records while bus detection says you're riding |
 | Export in GPX, KML, CSV and GeoJSON | Done | Me → Export: date range + format, ShareLink with a file written on demand. All four formats exported through `Transferable` on the iOS simulator; output checked as well-formed GPX 1.1/KML 2.2, valid GeoJSON and RFC 4180 CSV. The share sheet itself was not tapped through |
+
+## 8. Account and security
+
+Not on the owner's original list; asked for later.
+
+| Feature | Status | Notes |
+|---|---|---|
+| Profile editing | Done | Me → profile row → Profile: photo (PhotosPicker, center-cropped to at most 1024 px, metadata stripped), first, last and display name, username, bio. Read and written through the Aegis account API (`AccountAPI`); Aegis is the source of truth. Demo mode saves locally. Verified in the demo; the Aegis side has route tests but hasn't been run against the live Aegis yet |
+| End-to-end encryption | Done, needs server | `Security/`: every location, place event, ping, ETA, SOS detail, trip, alert, Nearby token and talk frame is sealed on the device (see [docs/SECURITY.md](../docs/SECURITY.md)). The server needs the key directory and grant endpoints in [docs/API.md](../docs/API.md). Verified with 24 unit tests and in the demo, whose simulated people encrypt to you |
+| Key verification | Done | Me → Encryption: this iPhone's key storage (Secure Enclave or Keychain) and key ID, key changes, and a 60-digit security code per person with Mark as Verified. A new device voids verification |
+| Encrypted temporary links | Done, needs server | The key travels after `#` in the link. [docs/share-viewer.html](../docs/share-viewer.html) decrypts with WebCrypto; interop with the Swift side was checked |
