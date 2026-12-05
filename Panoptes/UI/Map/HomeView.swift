@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Full-screen map with a persistent, draggable glass sheet (People / Transit / Places / Me).
+/// Full-screen map with a persistent, draggable sheet (People / Transit / Places / Me). The sheet
+/// is opaque at every height (`opaqueSheetBackground`), not Liquid Glass at partial heights.
 struct HomeView: View {
     @Binding var pendingInviteCode: String?
     @Environment(AppModel.self) private var model
@@ -47,6 +48,7 @@ struct HomeView: View {
                     .presentationDetents([Self.collapsed, .medium, .large], selection: $detent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .presentationDragIndicator(.visible)
+                    .opaqueSheetBackground()
                     .interactiveDismissDisabled()
                     .environment(model)
                     .environment(model.auth)

@@ -31,6 +31,7 @@ struct NewCircleSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .opaqueSheetBackground()
     }
 
     private func create() async {
@@ -87,6 +88,7 @@ struct JoinCircleSheet: View {
             .onAppear { if code.isEmpty { code = initialCode } }
         }
         .presentationDetents([.medium])
+        .opaqueSheetBackground()
     }
 
     private func join() async {
@@ -151,6 +153,7 @@ struct InviteSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .opaqueSheetBackground()
         .task {
             do {
                 invite = try await model.circles?.invite(to: circleID)

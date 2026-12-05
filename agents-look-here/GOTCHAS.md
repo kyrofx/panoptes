@@ -33,6 +33,7 @@ Problems already hit in this codebase, and the fix. Add to this list.
 - **`.ignoresSafeArea()` on the Map must come before overlays**, or the map buttons slide under the status bar.
 - **Inside a List `Button` label, `.foregroundStyle(.primary)` still draws in the tint color** (the button sets the foreground first). Use `Color.primary` / `Color.secondary` for row text that should look like plain text.
 - **Relative date formatting on a start-of-day date reads "20 hours ago"**, not "Today". Section headers by day use `AccessLogView.dayTitle(_:)`; travel times use `TimeInterval.travelTimeText`, which never says "0 min".
+- **Sheets with partial heights are Liquid Glass until fully expanded**, then turn opaque, so the sheet changes look as it is dragged. The owner wants the opaque look throughout: add `.opaqueSheetBackground()` next to `.presentationDetents` on every new sheet.
 - **Map framing:** the visible map is the full screen but the sheet covers the bottom half and the map buttons sit top right. Use `MapCoordinator.fit`, which keeps points in the middle 60% of the width and between 14% and 45% of the height.
 
 ## Swift 6 concurrency

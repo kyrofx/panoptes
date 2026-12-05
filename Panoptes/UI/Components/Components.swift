@@ -179,3 +179,12 @@ struct IconTile: View {
             .background(color.gradient, in: .rect(cornerRadius: 7, style: .continuous))
     }
 }
+
+extension View {
+    /// The sheet's opaque background at every height. By default an iOS 26 sheet is Liquid Glass
+    /// at partial heights and turns opaque only when fully expanded; the owner wants the expanded
+    /// look (black in Dark Mode) throughout.
+    func opaqueSheetBackground() -> some View {
+        presentationBackground(Color(uiColor: .systemBackground))
+    }
+}

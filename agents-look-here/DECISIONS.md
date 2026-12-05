@@ -29,7 +29,8 @@ Newest at the bottom of each section. "Owner" means the owner chose it. "Assumed
 
 | Date | Decision | By |
 |---|---|---|
-| 2026-12-04 | Full-screen map with a draggable Liquid Glass bottom sheet (Find My style) | Owner |
+| 2026-12-04 | Full-screen map with a draggable bottom sheet (Find My style) | Owner |
+| 2026-12-05 | Sheets on the map are opaque at every height (black in Dark Mode), like the fully expanded sheet, instead of Liquid Glass at partial heights. Applies to every sheet with partial heights (`opaqueSheetBackground()`) | Owner |
 | 2026-12-04 | Sheet tabs: People / Transit / Places / Me. Buses show on the map while Transit is open or the "Always Show Buses" layer is on | Owner |
 | 2026-12-04 | First run: 3 steps. Sign in, allow location, create or join a circle | Owner |
 | 2026-12-04 | Motion permission is asked the first time the map loads after onboarding, not in the location step | Assumed, to confirm |

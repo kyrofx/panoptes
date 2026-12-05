@@ -69,6 +69,7 @@ struct SendLocationSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .opaqueSheetBackground()
         .task { await setDefault() }
     }
 
@@ -199,6 +200,7 @@ struct ShareETASheet: View {
             .task(id: "\(destination?.id ?? "")|\(mode.rawValue)") { await estimate() }
         }
         .presentationDetents([.medium, .large])
+        .opaqueSheetBackground()
         .onAppear {
             if destination == nil { destination = initialDestination }
             mode = TravelMode(activity: device.activity)

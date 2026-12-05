@@ -173,6 +173,7 @@ struct WeatherView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .opaqueSheetBackground()
     }
 
     /// Apple requires its Weather mark and a legal link; NWS data is credited by name.

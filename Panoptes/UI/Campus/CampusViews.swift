@@ -483,5 +483,6 @@ struct ParkingLotView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .opaqueSheetBackground()
     }
 }
