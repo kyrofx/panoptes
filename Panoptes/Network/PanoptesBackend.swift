@@ -3,6 +3,9 @@ import Foundation
 /// Everything the app needs from the Panoptes server. `LiveBackend` talks to the real
 /// server; `DemoBackend` simulates one for the simulator and previews.
 protocol PanoptesBackend: AnyObject {
+    /// End-to-end encryption for everything with content. The server only relays ciphertext.
+    var crypto: E2EE { get }
+
     func circles() async throws -> [SharingCircle]
     func createCircle(name: String) async throws -> SharingCircle
     func renameCircle(id: String, name: String) async throws -> SharingCircle

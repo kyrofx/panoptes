@@ -20,20 +20,21 @@ nonisolated enum LinkCipher {
         return key
     }
 
-    static func seal(_ plaintext: Data, key: Data, shareId: String) throws -> SymmetricBox {
+    /// `linkCode` is the link's last path segment, the only identifier the web viewer knows.
+    static func seal(_ plaintext: Data, key: Data, linkCode: String) throws -> SymmetricBox {
         let nonce = Data.random(count: 12)
         let box = try AES.GCM.seal(plaintext, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
-                                   authenticating: aad(shareId))
+                                   authenticating: aad(linkCode))
         return SymmetricBox(nonce: nonce, ciphertext: box.ciphertext + box.tag)
     }
 
-    static func open(_ box: SymmetricBox, key: Data, shareId: String) throws -> Data {
-        try FrameCipher.openRaw(box, key: SymmetricKey(data: key), aad: aad(shareId))
+    static func open(_ box: SymmetricBox, key: Data, linkCode: String) throws -> Data {
+        try FrameCipher.openRaw(box, key: SymmetricKey(data: key), aad: aad(linkCode))
     }
 
-    /// The same bytes the web viewer builds: UTF-8 label followed by UTF-8 share ID.
-    static func aad(_ shareId: String) -> Data {
-        Data(CryptoLabel.share.utf8) + Data(shareId.utf8)
+    /// The same bytes the web viewer builds: UTF-8 label followed by the UTF-8 link code.
+    static func aad(_ linkCode: String) -> Data {
+        Data(CryptoLabel.share.utf8) + Data(linkCode.utf8)
     }
 }
 

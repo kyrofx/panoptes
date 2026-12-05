@@ -265,9 +265,9 @@ struct E2EETests {
         let url = LinkCipher.url(URL(string: "https://panoptes.kyro.dog/s/AB12CD")!, key: key)
         #expect(url.absoluteString.hasPrefix("https://panoptes.kyro.dog/s/AB12CD#k="))
         #expect(LinkCipher.key(from: url) == key)
-        let box = try LinkCipher.seal(Data("loc".utf8), key: key, shareId: "s_1")
-        #expect(try LinkCipher.open(box, key: key, shareId: "s_1") == Data("loc".utf8))
-        #expect(throws: (any Error).self) { try LinkCipher.open(box, key: key, shareId: "s_2") }
+        let box = try LinkCipher.seal(Data("loc".utf8), key: key, linkCode: "AB12CD")
+        #expect(try LinkCipher.open(box, key: key, linkCode: "AB12CD") == Data("loc".utf8))
+        #expect(throws: (any Error).self) { try LinkCipher.open(box, key: key, linkCode: "ZZ99ZZ") }
     }
 
     @Test func talkFramesAreBoundToSessionAndOrder() throws {

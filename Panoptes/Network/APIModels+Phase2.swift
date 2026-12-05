@@ -16,6 +16,8 @@ nonisolated struct DeviceRegistration: Codable, Sendable {
     /// Push to Talk token from PTChannelManager, when the device has joined a channel.
     var pttToken: String?
     var apnsEnvironment: String
+    /// This device's end-to-end encryption key ID (set by LiveBackend).
+    var keyId: Data?
 }
 
 nonisolated struct UserDevice: Codable, Identifiable, Hashable, Sendable {

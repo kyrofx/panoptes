@@ -20,6 +20,7 @@
 		1D3FF959A410DC7E5DED78A7 /* InsightsReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB7A5ACE2F846249D486A19 /* InsightsReport.swift */; };
 		21C9E7858D2FCC0E04DA5689 /* MeTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FACDA5FAD29BBF58CCBCD5C /* MeTab.swift */; };
 		296DE122E09F59AAA89DD30E /* CircleSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03E88F4003DD01AD72793AD /* CircleSheets.swift */; };
+		2C836E47171FE3FD8113C1A8 /* EncryptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C99F4E63BD43ACE81FCC9E /* EncryptionView.swift */; };
 		2D55DE498F0C6DF41F719688 /* TransitTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 133B03B84048A3CA74E0EF19 /* TransitTab.swift */; };
 		32EA6A818DCD085C4F45D4F5 /* FindNearbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3BE2FF42C0BEBDF25D57B88 /* FindNearbyView.swift */; };
 		3322360748286C9979D0DC05 /* PanoptesWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5BD6ACF3A69476BA2AEF239B /* PanoptesWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -63,6 +64,7 @@
 		83FE3F1CC7323B19A536DCA9 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940E47AA14C17363C6BE937C /* HistoryView.swift */; };
 		85411433133EAACCDFBE297E /* NearbyFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDEFF5875D939A74E1D10DB6 /* NearbyFinder.swift */; };
 		8B615EC444A612B7173A8BB1 /* HistoryPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423C67EBD652A06D253B1CC4 /* HistoryPoint.swift */; };
+		8DADA5EA554C10259B57489A /* APIModels+Sealed.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBAFD244ADBD94D07EADF26 /* APIModels+Sealed.swift */; };
 		8EBA74FAA812B072E42F27DB /* GeofenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8436A02E2A9485FD72D2C9AC /* GeofenceService.swift */; };
 		8F1E833F1EECAC443480CCC6 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C895FDB4928DE720495B0A /* AuthService.swift */; };
 		968E2A59CC98AF425C6AEE54 /* MainMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8BD9C4D47E2B578ACF9960 /* MainMapView.swift */; };
@@ -212,6 +214,7 @@
 		BAC66DA34035370C3ECFEB11 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		BB1D94D4F2E12BE3632411DC /* TransitGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitGeometry.swift; sourceTree = "<group>"; };
 		BC2B4C7A0AA54A3456BDEF8F /* Panoptes.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Panoptes.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BEBAFD244ADBD94D07EADF26 /* APIModels+Sealed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIModels+Sealed.swift"; sourceTree = "<group>"; };
 		C3A423B7B72F750F2BA78CFE /* SafetyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyViews.swift; sourceTree = "<group>"; };
 		C73CA2F20562EC255DD0D5A7 /* MemberLocationContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberLocationContent.swift; sourceTree = "<group>"; };
 		C8C1FB344E34A89D21810608 /* BusInterception.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusInterception.swift; sourceTree = "<group>"; };
@@ -228,6 +231,7 @@
 		D2074E7B43E8DA172F1E6853 /* BusRideDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusRideDetector.swift; sourceTree = "<group>"; };
 		D21394E29BFD605794611695 /* RouteOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteOptions.swift; sourceTree = "<group>"; };
 		D49C18ED011CAA14F717E9E3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		D5C99F4E63BD43ACE81FCC9E /* EncryptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptionView.swift; sourceTree = "<group>"; };
 		D816481F2C067AA20FA56E03 /* SampleHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHistory.swift; sourceTree = "<group>"; };
 		DDEFF5875D939A74E1D10DB6 /* NearbyFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyFinder.swift; sourceTree = "<group>"; };
 		E1F6E44F590B94F39020E22D /* CircleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleStore.swift; sourceTree = "<group>"; };
@@ -281,6 +285,7 @@
 			children = (
 				65DC4225D571CF9CC6168913 /* AccountViews.swift */,
 				97448FAE22EF637A140D67F0 /* CirclesSettingsView.swift */,
+				D5C99F4E63BD43ACE81FCC9E /* EncryptionView.swift */,
 				940E47AA14C17363C6BE937C /* HistoryView.swift */,
 				2FACDA5FAD29BBF58CCBCD5C /* MeTab.swift */,
 			);
@@ -393,6 +398,7 @@
 			children = (
 				838B213DC09DD74C3C9CB792 /* APIModels.swift */,
 				CEB9B7C6977CAF461232B3F7 /* APIModels+Phase2.swift */,
+				BEBAFD244ADBD94D07EADF26 /* APIModels+Sealed.swift */,
 				06FAB7DFC0E7F07ABA4065D0 /* DemoBackend.swift */,
 				18AB3DD4F707ED8DF77956DC /* LiveBackend.swift */,
 				E3E65239B3F0E657F800DB90 /* PanoptesBackend.swift */,
@@ -781,6 +787,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1C744785A364BD2365C093B6 /* APIModels+Phase2.swift in Sources */,
+				8DADA5EA554C10259B57489A /* APIModels+Sealed.swift in Sources */,
 				BD74B7DA09EC3DE4AFCB61E5 /* APIModels.swift in Sources */,
 				E955917D9EDF95CFD8471F80 /* AccountStore.swift in Sources */,
 				03125F50A8A931C239323C0A /* AccountViews.swift in Sources */,
@@ -809,6 +816,7 @@
 				DA7FAA4319F43A745326D3D5 /* Directions.swift in Sources */,
 				7409F50B752C3F907E3995F3 /* E2EE.swift in Sources */,
 				E29400932D6C80F760C57971 /* E2EEModels.swift in Sources */,
+				2C836E47171FE3FD8113C1A8 /* EncryptionView.swift in Sources */,
 				5A1089C86B8D9AF0ABF54281 /* ExportHistoryView.swift in Sources */,
 				32EA6A818DCD085C4F45D4F5 /* FindNearbyView.swift in Sources */,
 				8EBA74FAA812B072E42F27DB /* GeofenceService.swift in Sources */,

@@ -60,6 +60,7 @@ final class E2EE {
     @ObservationIgnored private var replay: [String: ReplayWindow] = [:]
     @ObservationIgnored private var lastGrantSync: Date = .distantPast
     @ObservationIgnored private var lastGrantRequest: [String: Date] = [:]
+    @ObservationIgnored private var missingSince: [String: Date] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var publishedBundle: Data?
 
@@ -119,6 +120,14 @@ final class E2EE {
         publishedBundle = identity.keyId
     }
 
+    /// Deletes every stored key and epoch without an engine instance (sign-out path).
+    static func wipeStoredKeys() {
+        DeviceIdentity.delete()
+        for key in [Key.outgoing, Key.incoming, Key.replay, "e2ee.directory", "e2ee.keychanges", "e2ee.links"] {
+            Keychain.delete(key)
+        }
+    }
+
     /// Signs out: destroys keys and every epoch. Nothing sent to this device can be read after.
     func reset() {
         saveTask?.cancel()
@@ -126,6 +135,8 @@ final class E2EE {
         outgoing = [:]
         incoming = [:]
         replay = [:]
+        missingSince = [:]
+        lastGrantRequest = [:]
         undeliverable = [:]
         publishedBundle = nil
         directory.reset()
@@ -356,8 +367,17 @@ final class E2EE {
         }
         let storeKey = (fromKeyId + epochId).hexString
         if let epoch = incoming[storeKey] { return epoch.key }
-        await syncGrants()
-        if let epoch = incoming[storeKey] { return epoch.key }
+        // The first miss for an epoch always checks the server's mailbox; repeats are throttled.
+        if missingSince[storeKey] == nil {
+            missingSince[storeKey] = .now
+            await syncGrants(force: true)
+        } else {
+            await syncGrants()
+        }
+        if let epoch = incoming[storeKey] {
+            missingSince[storeKey] = nil
+            return epoch.key
+        }
         if Date.now.timeIntervalSince(lastGrantRequest[storeKey] ?? .distantPast) > 60 {
             lastGrantRequest[storeKey] = .now
             try? await transport?.requestGrant(fromKeyId: fromKeyId, epochId: epochId)

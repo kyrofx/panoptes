@@ -98,6 +98,12 @@ struct MeTab: View {
                         } label: {
                             Label { Text("Access Log") } icon: { IconTile(symbol: "eye.fill", color: .gray) }
                         }
+                        NavigationLink {
+                            EncryptionView()
+                        } label: {
+                            Label { Text("Encryption") } icon: { IconTile(symbol: "lock.shield.fill", color: .green) }
+                        }
+                        .badge(model.crypto?.keyChanges.isEmpty == false ? Text("New") : nil)
                     }
                 } header: {
                     Text("Sharing")

@@ -49,6 +49,13 @@ struct SOSView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
+            if safety.isSOSActive, let warning = undeliverableWarning {
+                Label(warning, systemImage: "lock.trianglebadge.exclamationmark.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
             if let error = safety.lastError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
@@ -100,6 +107,16 @@ struct SOSView: View {
             .padding(.bottom, 12)
         }
         .sensoryFeedback(.success, trigger: safety.isSOSActive) { _, active in active }
+    }
+
+    /// Contacts whose phones have no encryption keys get the alert but not the location.
+    private var undeliverableWarning: String? {
+        guard let crypto = model.crypto, !crypto.undeliverable.isEmpty else { return nil }
+        let names = crypto.undeliverable.keys.map { model.circles?.name(of: $0) ?? "Someone" }.sorted()
+        let list = names.formatted(.list(type: .and))
+        return names.count == 1
+            ? "\(list) was alerted but can't see your location until they update Panoptes."
+            : "\(list) were alerted but can't see your location until they update Panoptes."
     }
 
     private func holdButton(_ safety: SafetyStore) -> some View {

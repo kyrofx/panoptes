@@ -179,6 +179,8 @@ final class AuthService {
         }
         Keychain.delete(Key.tokens)
         Keychain.delete(Key.user)
+        // Device keys are per account: a new sign-in gets new keys and contacts see a key change.
+        E2EE.wipeStoredKeys()
         UserDefaults.standard.removeObject(forKey: Key.demo)
         tokens = nil
         user = nil

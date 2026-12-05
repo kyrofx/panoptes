@@ -3,7 +3,16 @@ import Foundation
 
 /// Simulated server with a few people moving around Blacksburg. Used in demo mode
 /// (debug builds only) so the app can be exercised before Aegis and the server exist.
+///
+/// Every simulated person has real device keys, and their locations, pings and ETAs go through
+/// the same end-to-end encryption as LiveBackend: sealed by the person's engine, opened by ours.
 final class DemoBackend: PanoptesBackend {
+    let crypto = E2EE(persist: false)
+    private let keyServer = DemoKeyServer()
+    private var peers: [String: E2EE] = [:]
+    /// Engines hold their transport weakly; the demo keeps them alive here.
+    private var transports: [DemoKeyTransport] = []
+    private var cryptoReady: Task<Void, Never>?
     private let meID: String
     private var storedCircles: [SharingCircle]
     private var people: [DemoPerson]
@@ -22,6 +31,50 @@ final class DemoBackend: PanoptesBackend {
             SharingCircle(id: "family", name: "Family", ownerId: "mom",
                           members: [byID["mom"]!, meMember], isSharing: true),
         ]
+        cryptoReady = Task { [weak self] in await self?.setUpCrypto() }
+    }
+
+    // MARK: Encryption
+
+    private func setUpCrypto() async {
+        do {
+            let mine = DemoKeyTransport(server: keyServer, engine: crypto)
+            transports.append(mine)
+            crypto.transport = mine
+            try crypto.activate(userId: meID)
+            try await crypto.publishIdentityIfNeeded()
+            for person in people {
+                let peer = E2EE(persist: false)
+                let transport = DemoKeyTransport(server: keyServer, engine: peer)
+                transports.append(transport)
+                peer.transport = transport
+                try peer.activate(userId: person.member.id)
+                try await peer.publishIdentityIfNeeded()
+                peers[person.member.id] = peer
+            }
+        } catch {
+            assertionFailure("Demo encryption setup failed: \(error)")
+        }
+    }
+
+    /// Sends `value` from a simulated person to us through the encryption layer.
+    private func relay<T: Codable & Sendable>(_ value: T, _ kind: SealedKind, from userId: String) async -> T? {
+        await cryptoReady?.value
+        guard let peer = peers[userId] else { return nil }
+        do {
+            let message = try await peer.seal(value, kind: kind, to: [meID])
+            let opened = try await crypto.open(message.sealed, as: T.self, kind: kind)
+            return opened.fromUserId == userId ? opened.value : nil
+        } catch {
+            assertionFailure("Demo encryption round trip failed: \(error)")
+            return nil
+        }
+    }
+
+    private func sealedLocation(of person: DemoPerson) async -> MemberLocation? {
+        let location = person.memberLocation
+        guard let opened = await relay(location.location, .location, from: person.member.id) else { return nil }
+        return MemberLocation(userId: location.userId, location: opened)
     }
 
     func circles() async throws -> [SharingCircle] {
@@ -73,12 +126,24 @@ final class DemoBackend: PanoptesBackend {
 
     func locations(circleID: String) async throws -> [MemberLocation] {
         let ids = Set(storedCircles.first { $0.id == circleID }?.members.map(\.id) ?? [])
-        return people.filter { ids.contains($0.member.id) }.map(\.memberLocation)
+        var result: [MemberLocation] = []
+        for person in people where ids.contains(person.member.id) {
+            if let location = await sealedLocation(of: person) { result.append(location) }
+        }
+        return result
     }
 
     func sendPlaceEvent(_ event: PlaceEventReport) async throws {}
 
-    func report(_ location: LocationReport, preferHTTP: Bool) async throws {}
+    /// Seals our location for everyone we share with and has one of them open it, so the
+    /// sending half of the encryption runs in demo mode too.
+    func report(_ location: LocationReport, preferHTTP: Bool) async throws {
+        await cryptoReady?.value
+        let audience = Set(storedCircles.filter(\.isSharing).flatMap { $0.members.map(\.id) })
+        guard let message = try? await crypto.seal(location, kind: .location, to: audience),
+              let reader = audience.subtracting([meID]).sorted().first.flatMap({ peers[$0] }) else { return }
+        _ = try await reader.open(message.sealed, as: LocationReport.self, kind: .location)
+    }
 
     func connect() -> AsyncStream<ServerEvent> {
         disconnect()
@@ -91,7 +156,9 @@ final class DemoBackend: PanoptesBackend {
                 guard let self else { return }
                 for index in self.people.indices {
                     self.people[index].step()
-                    continuation.yield(.location(self.people[index].memberLocation))
+                    if let location = await self.sealedLocation(of: self.people[index]) {
+                        continuation.yield(.location(location))
+                    }
                 }
             }
         }
@@ -106,10 +173,10 @@ final class DemoBackend: PanoptesBackend {
     }
 
     /// Delivers a server event after a short delay, as if another person's app answered.
-    private func later(_ seconds: Double, _ event: @escaping () -> ServerEvent?) {
+    private func later(_ seconds: Double, _ event: @escaping () async -> ServerEvent?) {
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
-            guard let self, let value = event() else { return }
+            guard let self, let value = await event() else { return }
             self.continuation?.yield(value)
         }
     }
@@ -135,21 +202,29 @@ final class DemoBackend: PanoptesBackend {
 
     func sendPing(_ ping: PingRequest) async throws {
         guard ping.to.userId == "alex" || ping.to.circleId == "roommates" else { return }
-        later(4) {
-            .ping(Ping(id: UUID().uuidString, fromUserId: "alex", latitude: 37.2296, longitude: -80.4152,
-                       label: "Squires", message: "On my way", timestamp: .now))
+        later(4) { [weak self] in
+            let content = PingContent(latitude: 37.2296, longitude: -80.4152, label: "Squires", message: "On my way")
+            guard let ping = await self?.relay(content, .ping, from: "alex") else { return nil }
+            return .ping(Ping(id: UUID().uuidString, fromUserId: "alex", latitude: ping.latitude, longitude: ping.longitude,
+                              label: ping.label, message: ping.message, timestamp: .now))
         }
     }
 
     func sendRequest(_ kind: UserRequest.Kind, to userID: String) async throws {
         switch kind {
         case .location:
-            later(1.5) { [weak self] in self?.person(userID).map { .location($0.memberLocation) } }
+            later(1.5) { [weak self] in
+                guard let self, let person = self.person(userID) else { return nil }
+                return await self.sealedLocation(of: person).map(ServerEvent.location)
+            }
         case .eta:
-            later(2.5) {
-                .etaShare(ETAShare(id: UUID().uuidString, userId: userID, destinationName: "Home",
-                                   latitude: 37.2199, longitude: -80.4181,
-                                   expectedArrival: .now.addingTimeInterval(14 * 60), mode: .walking, updatedAt: .now))
+            later(2.5) { [weak self] in
+                let content = DestinationContent(destinationName: "Home", latitude: 37.2199, longitude: -80.4181,
+                                                 expectedArrival: .now.addingTimeInterval(14 * 60), mode: .walking)
+                guard let eta = await self?.relay(content, .eta, from: userID) else { return nil }
+                return .etaShare(ETAShare(id: UUID().uuidString, userId: userID, destinationName: eta.destinationName,
+                                          latitude: eta.latitude, longitude: eta.longitude,
+                                          expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: .now))
             }
         }
     }
@@ -320,4 +395,42 @@ private struct DemoPerson {
             progress: 0, speed: 0, battery: 0.18, activity: .stationary, accuracy: 1400, age: 540
         ),
     ]
+}
+
+// MARK: - In-memory key server
+
+/// The demo's stand-in for the server's key directory and grant mailbox.
+private final class DemoKeyServer {
+    var bundles: [String: [DeviceKeyBundle]] = [:]
+    var grants: [GrantSet] = []
+}
+
+private final class DemoKeyTransport: KeyTransport {
+    private let server: DemoKeyServer
+    private weak var engine: E2EE?
+
+    init(server: DemoKeyServer, engine: E2EE) {
+        self.server = server
+        self.engine = engine
+    }
+
+    func publish(bundle: DeviceKeyBundle) async throws {
+        server.bundles[bundle.userId, default: []].removeAll { $0.keyId == bundle.keyId }
+        server.bundles[bundle.userId, default: []].append(bundle)
+    }
+
+    func fetchBundles(userIds: [String]) async throws -> [DeviceKeyBundle] {
+        userIds.flatMap { server.bundles[$0] ?? [] }
+    }
+
+    func publish(grants: GrantSet) async throws {
+        server.grants.append(grants)
+    }
+
+    func pendingGrants() async throws -> [GrantSet] {
+        guard let keyId = engine?.identity?.keyId else { return [] }
+        return server.grants.filter { $0.audience.contains(keyId) }
+    }
+
+    func requestGrant(fromKeyId: Data, epochId: Data) async throws {}
 }

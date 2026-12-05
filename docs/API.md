@@ -116,10 +116,10 @@ The app adds the link key to the URL fragment: `https://panoptes.kyro.dog/s/AB12
 
 ```jsonc
 // PUT /shares/{id}/location
-{ "nonce": "base64 12 bytes", "ciphertext": "base64" }   // AES-256-GCM, associated data = "panoptes.v1.share" + share id
+{ "nonce": "base64 12 bytes", "ciphertext": "base64" }   // AES-256-GCM, associated data = UTF-8 "panoptes.v1.share" followed by the link code (CODE)
 ```
 
-The viewer page fetches `GET /s/{code}/location` (no auth, rate limited, `Cache-Control: no-store`) and decrypts in the browser with WebCrypto. The plaintext is `{"latitude","longitude","horizontalAccuracy","timestamp"}`. A reference viewer is in [share-viewer.html](share-viewer.html); serve it with a strict CSP (`default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data: https://*.openstreetmap.org`) and no third-party scripts.
+The viewer page fetches `GET /s/{code}/location` (no auth, rate limited, `Cache-Control: no-store`) and decrypts in the browser with WebCrypto. The plaintext is `{"name","latitude","longitude","horizontalAccuracy","timestamp"}`. A reference viewer is in [share-viewer.html](share-viewer.html); serve it with a strict CSP (`default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data: https://*.openstreetmap.org`) and no third-party scripts.
 
 ### Transport
 
@@ -319,7 +319,7 @@ Everything below is called by the app today. In demo mode
 | GET | `/shares` | — | `[TemporaryShare]` | Unexpired links |
 | DELETE | `/shares/{id}` | — | 2xx | Revoke now |
 | POST | `/nearby/tokens` | `{"toUserId", "audience", "sealed"}` | 2xx | `kind` `nearby_token`, plaintext `{"token"}`. Deliver `nearby_token` `{"fromUserId","sealed"}` to `toUserId` only if both share with each other |
-| GET | `/talk/{sessionId}/audio` | — | `[WireTalkAudio]` | Buffered encrypted audio for a session, for a device woken by a Push to Talk push |
+| GET | `/talk/{sessionId}/audio` | — | `{"start": talk_start data or null, "frames": [WireTalkAudio]}` | Buffered encrypted audio for a session, for a device woken by a Push to Talk push. Include the sealed `talk_start` so the device can get the session key |
 
 **Connectivity alerts** are server-side: if a device with `connectivityAlerts` on stops reporting while it was last seen moving or with battery above 20 %, send `safety_alert` kind `offline` after a timeout you choose (30 min suggested).
 

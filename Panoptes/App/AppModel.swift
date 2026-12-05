@@ -21,6 +21,8 @@ final class AppModel {
     private(set) var account: AccountStore?
     private(set) var talk: TalkService?
     private(set) var nearby: NearbyFinder?
+    /// End-to-end encryption state for the signed-in session (security codes, key changes).
+    private(set) var crypto: E2EE?
 
     var hasCompletedOnboarding: Bool = UserDefaults.standard.bool(forKey: "onboarding.complete") {
         didSet { UserDefaults.standard.set(hasCompletedOnboarding, forKey: "onboarding.complete") }
@@ -65,6 +67,7 @@ final class AppModel {
         started = true
 
         let backend: PanoptesBackend = auth.isDemo ? DemoBackend(me: user) : LiveBackend(auth: auth)
+        crypto = backend.crypto
         let store = CircleStore(backend: backend, meID: user.sub)
         store.onPlaceEvent = { event, name in
             NotificationService.post(
@@ -118,10 +121,12 @@ final class AppModel {
         transit.stopLiveUpdates()
         await geofences.removeAll()
         history.flush()
+        crypto = nil
         started = false
     }
 
     func signOut() async {
+        crypto?.reset()
         await endSession()
         await auth.signOut()
         hasCompletedOnboarding = false
