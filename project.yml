@@ -60,7 +60,7 @@ targets:
           - CFBundleURLName: dog.kyro.panoptes
             CFBundleURLSchemes:
               - dog.kyro.panoptes
-        ITSAppUsesNonExemptEncryption: false
+        ITSAppUsesNonExemptEncryption: true
     dependencies:
       - target: PanoptesWidgets
     scheme:
