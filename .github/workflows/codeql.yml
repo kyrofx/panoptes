@@ -1,0 +1,106 @@
+# CodeQL code scanning for the Swift app and for these GitHub Actions workflows.
+#
+# Swift runs on the macos-26 image with Xcode 26.6 (Swift 6.3.3), not on
+# xcode-27: CodeQL supports Swift 5.4 through 6.3, and Xcode 27.2 ships Swift 6.4.
+# Move to xcode-27 once CodeQL's changelog lists Swift 6.4 support.
+#
+# CodeQL on a private repository needs GitHub Code Security (licensing and the
+# SARIF upload both depend on it). The jobs run when the repository is public,
+# or when the repository variable CODE_SCANNING is "true".
+
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  swift:
+    name: Analyze (swift)
+    if: ${{ !github.event.repository.private || vars.CODE_SCANNING == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: swift
+          build-mode: manual
+
+      # Flags from GitHub's CodeQL guidance for xcodebuild: no signing, no
+      # compilation caching, and no integrated Swift driver.
+      - name: Build
+        run: |
+          xcodebuild clean build \
+            -project Panoptes.xcodeproj \
+            -scheme Panoptes \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-ci \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=NO \
+            SWIFT_ENABLE_COMPILE_CACHE=NO \
+            SWIFT_USE_INTEGRATED_DRIVER=NO
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:swift
+
+  actions:
+    name: Analyze (actions)
+    if: ${{ !github.event.repository.private || vars.CODE_SCANNING == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: actions
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:actions

@@ -1,0 +1,341 @@
+# Archive, sign and upload Panoptes to App Store Connect.
+#
+#   push to main    -> CI (ci.yml) -> archive -> upload to TestFlight
+#   push tag vX.Y.Z -> CI (ci.yml) -> archive with MARKETING_VERSION=X.Y.Z -> upload
+#                      -> submit that build for App Store review (environment
+#                         `app-store`, which waits for a required reviewer)
+#
+# Repository settings this workflow reads:
+#   vars.APPLE_TEAM_ID         10-character Apple Developer team ID
+#   vars.BUILD_NUMBER_OFFSET   optional, default 0. Added to the run number to form
+#                              CFBundleVersion. Raise it if builds were uploaded
+#                              before this workflow existed, or if the workflow is
+#                              ever recreated (run numbers restart at 1).
+#   secrets.ASC_KEY_ID         App Store Connect team API key ID (Admin role)
+#   secrets.ASC_ISSUER_ID      Issuer ID from the same page
+#   secrets.ASC_KEY_P8         base64 of the AuthKey_<ID>.p8 file
+#   secrets.BUILD_CERTIFICATE_P12  optional: base64 of an exported Apple Development
+#   secrets.BUILD_CERTIFICATE_PASSWORD  certificate (.p12) and its password. Without
+#                              them, every fresh runner makes Xcode create a new
+#                              development certificate, which can fail once the
+#                              team's certificate limit is reached.
+#
+# Build numbers: run_number + BUILD_NUMBER_OFFSET. A re-run (run_attempt > 1)
+# becomes "N.attempt" so App Store Connect does not reject a duplicate.
+#
+# Main builds keep MARKETING_VERSION from project.yml. After a version is
+# approved, App Store Connect rejects new builds with that version or lower,
+# so bump MARKETING_VERSION in project.yml after each App Store release.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+# One release per ref at a time, never cancelled mid-upload. If several pushes
+# to main queue up, GitHub keeps only the newest pending run.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  prepare:
+    name: Prepare
+    # Never release from a fork, even if someone enables Actions there.
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build_number: ${{ steps.meta.outputs.build_number }}
+      marketing_version: ${{ steps.meta.outputs.marketing_version }}
+      is_tag: ${{ steps.meta.outputs.is_tag }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Validate ref and compute versions
+        id: meta
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUILD_NUMBER_OFFSET: ${{ vars.BUILD_NUMBER_OFFSET }}
+        run: |
+          offset="${BUILD_NUMBER_OFFSET:-0}"
+          if ! [[ "$offset" =~ ^[0-9]+$ ]]; then
+            echo "::error::vars.BUILD_NUMBER_OFFSET must be a whole number."
+            exit 1
+          fi
+          build_number=$((RUN_NUMBER + offset))
+          if [ "$RUN_ATTEMPT" -gt 1 ]; then
+            build_number="$build_number.$RUN_ATTEMPT"
+          fi
+
+          if [ "$REF_TYPE" = "tag" ]; then
+            if ! [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release tags must look like v1.2.3."
+              exit 1
+            fi
+            # Only release commits that are already on main.
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::Tag $REF_NAME points at a commit that is not on main."
+              exit 1
+            fi
+            marketing_version="${REF_NAME#v}"
+            is_tag=true
+          elif [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" = "main" ]; then
+            marketing_version=""
+            is_tag=false
+          else
+            echo "::error::Releases run only from main or a vX.Y.Z tag."
+            exit 1
+          fi
+
+          {
+            echo "build_number=$build_number"
+            echo "marketing_version=$marketing_version"
+            echo "is_tag=$is_tag"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release"
+            echo "- Ref: \`$REF_NAME\`"
+            echo "- Build number: \`$build_number\`"
+            echo "- Marketing version: \`${marketing_version:-from project.yml}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ci:
+    name: CI
+    needs: prepare
+    if: ${{ !github.event.repository.fork }}
+    uses: ./.github/workflows/ci.yml
+
+  archive:
+    name: Archive and upload to App Store Connect
+    needs: [prepare, ci]
+    if: ${{ !github.event.repository.fork }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    outputs:
+      build_number: ${{ steps.verify.outputs.build_number }}
+      marketing_version: ${{ steps.verify.outputs.marketing_version }}
+    env:
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+      TAG_VERSION: ${{ needs.prepare.outputs.marketing_version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check configuration
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$APPLE_TEAM_ID" ] || missing="$missing vars.APPLE_TEAM_ID"
+          [ -n "$ASC_KEY_ID" ] || missing="$missing secrets.ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing secrets.ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ] || missing="$missing secrets.ASC_KEY_P8"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository settings:$missing"
+            exit 1
+          fi
+          if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::vars.APPLE_TEAM_ID must be the 10-character team ID."
+            exit 1
+          fi
+          echo "ARCHIVE_PATH=$RUNNER_TEMP/Panoptes.xcarchive" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: Install App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          key_path="$RUNNER_TEMP/asc/AuthKey.p8"
+          printf '%s' "$ASC_KEY_P8" | tr -d '\r\n ' | openssl base64 -d -A > "$key_path"
+          if ! openssl pkey -in "$key_path" -noout > /dev/null 2>&1; then
+            echo "::error::secrets.ASC_KEY_P8 is not a base64-encoded .p8 private key."
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      # Optional. Imports a fixed development certificate into a throwaway keychain
+      # so archiving does not create a new certificate on every run.
+      - name: Install signing certificate
+        env:
+          BUILD_CERTIFICATE_P12: ${{ secrets.BUILD_CERTIFICATE_P12 }}
+          BUILD_CERTIFICATE_PASSWORD: ${{ secrets.BUILD_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$BUILD_CERTIFICATE_P12" ]; then
+            echo "No BUILD_CERTIFICATE_P12; Xcode will manage the development certificate."
+            exit 0
+          fi
+          umask 077
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          cert="$RUNNER_TEMP/asc/build.p12"
+          keychain_password="$(openssl rand -hex 32)"
+          printf '%s' "$BUILD_CERTIFICATE_P12" | tr -d '\r\n ' | openssl base64 -d -A > "$cert"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$cert" -P "$BUILD_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm -f "$cert"
+          echo "SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      # xcodebuild takes the key ID and issuer only as arguments. Both are
+      # repository secrets, so Actions masks them in the logged command line.
+      - name: Archive
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          version_override=()
+          if [ -n "$TAG_VERSION" ]; then
+            version_override=("MARKETING_VERSION=$TAG_VERSION")
+          fi
+          xcodebuild archive \
+            -project Panoptes.xcodeproj \
+            -scheme Panoptes \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            -derivedDataPath build-ci \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            ${version_override[@]+"${version_override[@]}"}
+
+      - name: Verify archive versions
+        id: verify
+        run: |
+          info="$ARCHIVE_PATH/Info.plist"
+          short="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$info")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$info")"
+          echo "Archived Panoptes $short ($build)"
+          if [ "$build" != "$BUILD_NUMBER" ]; then
+            echo "::error::Archive has build number $build, expected $BUILD_NUMBER."
+            exit 1
+          fi
+          if [ -n "$TAG_VERSION" ] && [ "$short" != "$TAG_VERSION" ]; then
+            echo "::error::Archive has version $short, expected $TAG_VERSION from the tag."
+            exit 1
+          fi
+          {
+            echo "build_number=$build"
+            echo "marketing_version=$short"
+          } >> "$GITHUB_OUTPUT"
+          echo "- Archived: \`$short ($build)\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # signingStyle automatic + an Admin API key: Xcode creates the App Store
+      # profiles and signs with a cloud-managed distribution certificate.
+      - name: Export and upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          export_options="$RUNNER_TEMP/ExportOptions.plist"
+          cp ci/ExportOptions-AppStore.plist "$export_options"
+          plutil -replace teamID -string "$APPLE_TEAM_ID" "$export_options"
+          # Keep the distribution logs where the failure step can find them.
+          export TMPDIR="$RUNNER_TEMP/xcodebuild-tmp/"
+          mkdir -p "$TMPDIR"
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportOptionsPlist "$export_options" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "- Uploaded to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload distribution logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distribution-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xcodebuild-tmp/*.xcdistributionlogs
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove App Store Connect API key and signing keychain
+        if: always()
+        run: |
+          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then
+            security delete-keychain "$SIGNING_KEYCHAIN" || true
+          fi
+          rm -rf "$RUNNER_TEMP/asc"
+
+  submit:
+    name: Submit for App Store review
+    needs: [prepare, archive]
+    if: ${{ needs.prepare.outputs.is_tag == 'true' && !github.event.repository.fork }}
+    runs-on: ubuntu-24.04
+    # Starts counting after the app-store environment is approved.
+    timeout-minutes: 90
+    environment:
+      name: app-store
+      url: https://appstoreconnect.apple.com/apps
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          key_path="$RUNNER_TEMP/asc/AuthKey.p8"
+          printf '%s' "$ASC_KEY_P8" | tr -d '\r\n ' | openssl base64 -d -A > "$key_path"
+          if ! openssl pkey -in "$key_path" -noout > /dev/null 2>&1; then
+            echo "::error::secrets.ASC_KEY_P8 is not a base64-encoded .p8 private key."
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Submit build for review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MARKETING_VERSION: ${{ needs.archive.outputs.marketing_version }}
+          BUILD_NUMBER: ${{ needs.archive.outputs.build_number }}
+        run: |
+          bash ci/asc_submit.sh \
+            --bundle-id dog.kyro.panoptes \
+            --version "$MARKETING_VERSION" \
+            --build-number "$BUILD_NUMBER" \
+            --timeout 3600 \
+            --interval 30
+
+      - name: Remove App Store Connect API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

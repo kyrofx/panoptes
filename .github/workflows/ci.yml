@@ -1,0 +1,140 @@
+# Lint, project drift check, and unit tests.
+#
+# Runs on pull requests. Pushes to main and release tags run this same workflow
+# once, through release.yml (workflow_call), so CI is not run twice per push.
+#
+# Runner: the GitHub-hosted `xcode-27` image (Xcode 27.2 at
+# /Applications/Xcode_27.2.app, iOS 27.2 simulators). DEVELOPER_DIR pins 27.2
+# because the image default is 27.1.
+
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Called from release.yml, github.ref and github.event_name come from the caller,
+# so this group differs from release.yml's ("release-...") and cannot deadlock.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  # Simulator from the xcode-27 image's iOS 27.2 runtime.
+  TEST_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=27.2
+  # Version used to generate the committed project. A different version can
+  # produce a different project file; the check warns when they differ.
+  XCODEGEN_VERSION: 2.45.3
+
+jobs:
+  lint:
+    name: Lint (swift-format)
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show swift-format version
+        run: xcrun swift-format --version
+
+      # Uses the .swift-format file at the repository root.
+      - name: Lint
+        run: xcrun swift-format lint --recursive --strict --parallel Panoptes PanoptesWidgets PanoptesTests
+
+  project-sync:
+    name: Project in sync with project.yml
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: |
+          brew install xcodegen
+          installed="$(xcodegen --version | awk '{print $NF}')"
+          echo "XcodeGen $installed"
+          if [ "$installed" != "$XCODEGEN_VERSION" ]; then
+            echo "::warning::XcodeGen $installed differs from $XCODEGEN_VERSION used for the committed project. If the check below fails only on formatting, regenerate with $installed or update XCODEGEN_VERSION."
+          fi
+
+      - name: Regenerate project
+        run: xcodegen generate
+
+      # git status also catches new untracked files (e.g. a new scheme), which
+      # git diff alone would miss. xcodegen also writes Info.plist and the
+      # entitlements from project.yml, so any change in the tree is drift.
+      - name: Fail if the committed project differs
+        run: |
+          git diff --stat
+          changes="$(git status --porcelain)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            git diff -- Panoptes.xcodeproj | head -200
+            echo "::error::The committed Xcode project is out of date. Run 'xcodegen generate' and commit the result."
+            exit 1
+          fi
+          echo "Panoptes.xcodeproj matches project.yml."
+
+  build-and-test:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode and simulator
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E -- '^-- iOS|iPhone 17 \(' || true
+
+      - name: Test (Debug, iOS Simulator)
+        run: |
+          xcodebuild test \
+            -project Panoptes.xcodeproj \
+            -scheme Panoptes \
+            -configuration Debug \
+            -destination "$TEST_DESTINATION" \
+            -derivedDataPath build-ci \
+            -resultBundlePath build-ci/Panoptes.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Demo code is #if DEBUG, so make sure Release compiles before it reaches main.
+      - name: Build (Release, iOS Simulator)
+        run: |
+          xcodebuild build \
+            -project Panoptes.xcodeproj \
+            -scheme Panoptes \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-ci \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Panoptes-xcresult-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build-ci/Panoptes.xcresult
+          if-no-files-found: ignore
+          retention-days: 14

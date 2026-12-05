@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Export options for App Store Connect uploads (TestFlight and App Store).
+  Used by .github/workflows/release.yml with `xcodebuild -exportArchive`.
+
+  teamID is a placeholder. The workflow copies this file to $RUNNER_TEMP and
+  replaces it with the repository variable APPLE_TEAM_ID (plutil -replace).
+  Do not commit a real team ID here.
+
+  manageAppVersionAndBuildNumber is false so the build number set by CI
+  (CURRENT_PROJECT_VERSION) is the one App Store Connect receives;
+  ci/asc_submit.sh looks the build up by that number.
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>teamID</key>
+	<string>TEAM_ID_PLACEHOLDER</string>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>stripSwiftSymbols</key>
+	<true/>
+	<key>testFlightInternalTestingOnly</key>
+	<false/>
+</dict>
+</plist>
