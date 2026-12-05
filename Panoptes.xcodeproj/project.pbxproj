@@ -70,6 +70,7 @@
 		A8FE3139118B1CE9563BC804 /* OIDC.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05F795D1E606F295870A1FE /* OIDC.swift */; };
 		AB8D38AC4670BE1CBF69DA3C /* BTModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5669802012880ACE2958524A /* BTModels.swift */; };
 		B0D80E889D2C8EF98FFA5271 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D05B11358C3FD61EE1EABA /* Keychain.swift */; };
+		B148E06F0A6A1518C2895125 /* CryptoProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C210567E63BCC531DD9865 /* CryptoProbeTests.swift */; };
 		B272BCF8A7B4088F8EFE9244 /* HistoryExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74DE4534FEF428F15B54DFE2 /* HistoryExport.swift */; };
 		B8491921F4E04EBC7B59BD90 /* TransitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5760EE4C72ABC3D3B4583732 /* TransitStore.swift */; };
 		BD74B7DA09EC3DE4AFCB61E5 /* APIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838B213DC09DD74C3C9CB792 /* APIModels.swift */; };
@@ -102,6 +103,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		F30775DD17C8B53141442F39 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 433384F8C0B932377D18780F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 38ECB1DF22390D42235F5351;
+			remoteInfo = Panoptes;
+		};
 		F8B1D6F338BBFF9B597DD4D7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 433384F8C0B932377D18780F /* Project object */;
@@ -181,10 +189,12 @@
 		961C687ED6F701B3B7215F22 /* CatchBusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatchBusView.swift; sourceTree = "<group>"; };
 		97448FAE22EF637A140D67F0 /* CirclesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CirclesSettingsView.swift; sourceTree = "<group>"; };
 		9BC18BB34E9531C216671942 /* TransitReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitReminders.swift; sourceTree = "<group>"; };
+		9CCE6F720AD4216675C8A19F /* PanoptesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PanoptesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9DDFE462395F1EE78D15A9DF /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		A03E88F4003DD01AD72793AD /* CircleSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleSheets.swift; sourceTree = "<group>"; };
 		A263D4BB5C0676E1CA348705 /* ExportHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportHistoryView.swift; sourceTree = "<group>"; };
 		A2F33988E5AF0C9954620CD7 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		A3C210567E63BCC531DD9865 /* CryptoProbeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptoProbeTests.swift; sourceTree = "<group>"; };
 		B34050C4B0F9BE8537B31609 /* SafetyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyStore.swift; sourceTree = "<group>"; };
 		B937E355ED8C552E559F4C35 /* PeopleTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleTab.swift; sourceTree = "<group>"; };
 		BAC66DA34035370C3ECFEB11 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
@@ -377,6 +387,7 @@
 			isa = PBXGroup;
 			children = (
 				B6E8FA74F2A3A5D6D649A1BD /* Panoptes */,
+				CF987E170629D86983DD76D0 /* PanoptesTests */,
 				98B95A5C3754FDD68B0E24BD /* PanoptesWidgets */,
 				F0E7BE5EF8F76A0FA26BFCAD /* Products */,
 			);
@@ -512,6 +523,14 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		CF987E170629D86983DD76D0 /* PanoptesTests */ = {
+			isa = PBXGroup;
+			children = (
+				A3C210567E63BCC531DD9865 /* CryptoProbeTests.swift */,
+			);
+			path = PanoptesTests;
+			sourceTree = "<group>";
+		};
 		D16E39025D83D11ADD9A07C6 /* Insights */ = {
 			isa = PBXGroup;
 			children = (
@@ -578,6 +597,7 @@
 			isa = PBXGroup;
 			children = (
 				BC2B4C7A0AA54A3456BDEF8F /* Panoptes.app */,
+				9CCE6F720AD4216675C8A19F /* PanoptesTests.xctest */,
 				5BD6ACF3A69476BA2AEF239B /* PanoptesWidgets.appex */,
 			);
 			name = Products;
@@ -653,6 +673,24 @@
 			productReference = 5BD6ACF3A69476BA2AEF239B /* PanoptesWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		4CE0221C8333094C7556D931 /* PanoptesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9DF32114C9986AA946F89CB2 /* Build configuration list for PBXNativeTarget "PanoptesTests" */;
+			buildPhases = (
+				5E93AB056A35FBA02D971E44 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D4F711CD9AF01E37F6809132 /* PBXTargetDependency */,
+			);
+			name = PanoptesTests;
+			packageProductDependencies = (
+			);
+			productName = PanoptesTests;
+			productReference = 9CCE6F720AD4216675C8A19F /* PanoptesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -667,6 +705,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					3CB077D216CF57D573C091D7 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					4CE0221C8333094C7556D931 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
@@ -687,6 +729,7 @@
 			projectRoot = "";
 			targets = (
 				38ECB1DF22390D42235F5351 /* Panoptes */,
+				4CE0221C8333094C7556D931 /* PanoptesTests */,
 				3CB077D216CF57D573C091D7 /* PanoptesWidgets */,
 			);
 		};
@@ -799,6 +842,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5E93AB056A35FBA02D971E44 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B148E06F0A6A1518C2895125 /* CryptoProbeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		852BC8B784CBBD7BCCD21691 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -815,6 +866,11 @@
 			isa = PBXTargetDependency;
 			target = 3CB077D216CF57D573C091D7 /* PanoptesWidgets */;
 			targetProxy = F8B1D6F338BBFF9B597DD4D7 /* PBXContainerItemProxy */;
+		};
+		D4F711CD9AF01E37F6809132 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 38ECB1DF22390D42235F5351 /* Panoptes */;
+			targetProxy = F30775DD17C8B53141442F39 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -925,6 +981,24 @@
 			};
 			name = Debug;
 		};
+		8A07E0BB9E376E8759E0A052 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dog.kyro.panoptes.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Panoptes.app/Panoptes";
+			};
+			name = Debug;
+		};
 		A40D4CB0890209183FAF52E7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1030,6 +1104,24 @@
 			};
 			name = Release;
 		};
+		FF97B299EBDCE295F1B1441C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dog.kyro.panoptes.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Panoptes.app/Panoptes";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1047,6 +1139,15 @@
 			buildConfigurations = (
 				B7EB80343CA03A723C218560 /* Debug */,
 				A40D4CB0890209183FAF52E7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9DF32114C9986AA946F89CB2 /* Build configuration list for PBXNativeTarget "PanoptesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A07E0BB9E376E8759E0A052 /* Debug */,
+				FF97B299EBDCE295F1B1441C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

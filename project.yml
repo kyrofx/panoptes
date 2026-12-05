@@ -63,6 +63,10 @@ targets:
         ITSAppUsesNonExemptEncryption: false
     dependencies:
       - target: PanoptesWidgets
+    scheme:
+      testTargets:
+        - PanoptesTests
+      gatherCoverageData: true
     entitlements:
       path: Panoptes/Resources/Panoptes.entitlements
       properties:
@@ -98,3 +102,17 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  # Unit tests (Swift Testing), hosted by the app so @testable import works.
+  PanoptesTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PanoptesTests
+    dependencies:
+      - target: Panoptes
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dog.kyro.panoptes.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
