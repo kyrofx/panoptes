@@ -53,7 +53,7 @@ final class NearbyFinder: NSObject, NISessionDelegate {
     /// A token from someone. Answer only if they can already see my location.
     func received(_ token: NearbyToken) {
         guard Self.isSupported,
-              let peerToken = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: token.token)
+            let peerToken = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: token.token)
         else { return }
         if peerID != token.fromUserId {
             guard circles.isSharing(with: token.fromUserId) else { return }
@@ -66,7 +66,8 @@ final class NearbyFinder: NSObject, NISessionDelegate {
 
     private func sendMyToken() {
         guard let peerID, let token = session?.discoveryToken,
-              let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) else { return }
+            let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true)
+        else { return }
         sentToken = true
         Task { try? await backend.sendNearbyToken(data, to: peerID) }
     }

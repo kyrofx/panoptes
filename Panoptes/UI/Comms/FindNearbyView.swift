@@ -79,11 +79,13 @@ struct FindNearbyView: View {
 
     private var status: String {
         if precise != nil { return "Precise location from Ultra Wideband" }
-        let gps = gpsReport.map { report in
-            let age = Date.now.timeIntervalSince(report.timestamp)
-            return age < 60 ? "Using GPS, updated just now."
-                : "Using GPS, updated \(report.timestamp.formatted(.relative(presentation: .numeric, unitsStyle: .wide)))."
-        } ?? "No location yet."
+        let gps =
+            gpsReport.map { report in
+                let age = Date.now.timeIntervalSince(report.timestamp)
+                return age < 60
+                    ? "Using GPS, updated just now."
+                    : "Using GPS, updated \(report.timestamp.formatted(.relative(presentation: .numeric, unitsStyle: .wide)))."
+            } ?? "No location yet."
         return [model.nearby?.status, gps].compactMap { $0 }.joined(separator: "\n")
     }
 }

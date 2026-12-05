@@ -47,22 +47,34 @@ enum NotificationService {
         let center = UNUserNotificationCenter.current()
         center.delegate = delegate
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: Category.locationRequest.rawValue, actions: [
-                UNNotificationAction(identifier: Action.sendLocation, title: "Send My Location",
-                                     icon: UNNotificationActionIcon(systemImageName: "location.fill")),
-            ], intentIdentifiers: []),
-            UNNotificationCategory(identifier: Category.etaRequest.rawValue, actions: [
-                UNNotificationAction(identifier: Action.shareETA, title: "Share ETA", options: [.foreground],
-                                     icon: UNNotificationActionIcon(systemImageName: "clock.fill")),
-            ], intentIdentifiers: []),
-            UNNotificationCategory(identifier: Category.checkIn.rawValue, actions: [
-                UNNotificationAction(identifier: Action.confirmCheckIn, title: "I'm OK",
-                                     icon: UNNotificationActionIcon(systemImageName: "checkmark.circle.fill")),
-            ], intentIdentifiers: []),
-            UNNotificationCategory(identifier: Category.crash.rawValue, actions: [
-                UNNotificationAction(identifier: Action.imOK, title: "I'm OK, Cancel Alert",
-                                     icon: UNNotificationActionIcon(systemImageName: "checkmark.circle.fill")),
-            ], intentIdentifiers: []),
+            UNNotificationCategory(
+                identifier: Category.locationRequest.rawValue,
+                actions: [
+                    UNNotificationAction(
+                        identifier: Action.sendLocation, title: "Send My Location",
+                        icon: UNNotificationActionIcon(systemImageName: "location.fill"))
+                ], intentIdentifiers: []),
+            UNNotificationCategory(
+                identifier: Category.etaRequest.rawValue,
+                actions: [
+                    UNNotificationAction(
+                        identifier: Action.shareETA, title: "Share ETA", options: [.foreground],
+                        icon: UNNotificationActionIcon(systemImageName: "clock.fill"))
+                ], intentIdentifiers: []),
+            UNNotificationCategory(
+                identifier: Category.checkIn.rawValue,
+                actions: [
+                    UNNotificationAction(
+                        identifier: Action.confirmCheckIn, title: "I'm OK",
+                        icon: UNNotificationActionIcon(systemImageName: "checkmark.circle.fill"))
+                ], intentIdentifiers: []),
+            UNNotificationCategory(
+                identifier: Category.crash.rawValue,
+                actions: [
+                    UNNotificationAction(
+                        identifier: Action.imOK, title: "I'm OK, Cancel Alert",
+                        icon: UNNotificationActionIcon(systemImageName: "checkmark.circle.fill"))
+                ], intentIdentifiers: []),
             UNNotificationCategory(identifier: Category.ping.rawValue, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: Category.eta.rawValue, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: Category.safetyAlert.rawValue, actions: [], intentIdentifiers: []),

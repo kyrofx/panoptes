@@ -38,7 +38,7 @@ struct RouteOption: Identifiable {
             switch self {
             case .driving: .blue
             case .walking: .orange
-            case .transit: Color(red: 0.55, green: 0.12, blue: 0.25)   // VT maroon
+            case .transit: Color(red: 0.55, green: 0.12, blue: 0.25)  // VT maroon
             case .cycling: .green
             }
         }
@@ -123,11 +123,12 @@ final class RouteOptionsModel {
             guard let transport = mode.transportType else { continue }
             do {
                 let route = try await Directions.route(from: origin.coordinate, to: destination, transport: transport)
-                results.append(RouteOption(
-                    mode: mode, travelTime: route.expectedTravelTime, distance: route.distance,
-                    arrival: .now.addingTimeInterval(route.expectedTravelTime),
-                    legs: [.init(style: mode.legStyle, coordinates: route.polyline.coordinateList)]
-                ))
+                results.append(
+                    RouteOption(
+                        mode: mode, travelTime: route.expectedTravelTime, distance: route.distance,
+                        arrival: .now.addingTimeInterval(route.expectedTravelTime),
+                        legs: [.init(style: mode.legStyle, coordinates: route.polyline.coordinateList)]
+                    ))
             } catch {
                 if mode != .cycling { reasons[mode] = "No \(mode.title.lowercased()) route found." }
             }
@@ -136,15 +137,16 @@ final class RouteOptionsModel {
         switch await transit.planTrip(from: origin, to: CLLocation(latitude: destination.latitude, longitude: destination.longitude)) {
         case .success(let plan):
             let colorHex = transit.routes[plan.routeID]?.colorHex ?? "8B1F41"
-            results.append(RouteOption(
-                mode: .transit, travelTime: plan.arrival.timeIntervalSinceNow, distance: nil, arrival: plan.arrival,
-                legs: [
-                    .init(style: .walk, coordinates: plan.walkToCoordinates),
-                    .init(style: .bus(colorHex: colorHex), coordinates: plan.busCoordinates),
-                    .init(style: .walk, coordinates: plan.walkFromCoordinates),
-                ],
-                transit: plan
-            ))
+            results.append(
+                RouteOption(
+                    mode: .transit, travelTime: plan.arrival.timeIntervalSinceNow, distance: nil, arrival: plan.arrival,
+                    legs: [
+                        .init(style: .walk, coordinates: plan.walkToCoordinates),
+                        .init(style: .bus(colorHex: colorHex), coordinates: plan.busCoordinates),
+                        .init(style: .walk, coordinates: plan.walkFromCoordinates),
+                    ],
+                    transit: plan
+                ))
         case .failure(let failure):
             reasons[.transit] = failure.message
         }

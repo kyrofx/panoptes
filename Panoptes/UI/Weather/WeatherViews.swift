@@ -32,9 +32,12 @@ struct WeatherChip: View {
                     Image(systemName: current.symbol)
                         .symbolRenderingMode(.multicolor)
                         .font(.system(size: 17))
-                    Text(current.temperature.formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0)))))
-                        .font(.caption.weight(.semibold))
-                        .monospacedDigit()
+                    Text(
+                        current.temperature.formatted(
+                            .measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0))))
+                    )
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
                     if !model.weather.alerts.isEmpty {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.caption2)
@@ -68,8 +71,11 @@ struct WeatherView: View {
                                 .symbolRenderingMode(.multicolor)
                                 .font(.system(size: 44))
                             VStack(alignment: .leading) {
-                                Text(current.temperature.formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0)))))
-                                    .font(.system(size: 40, weight: .semibold, design: .rounded))
+                                Text(
+                                    current.temperature.formatted(
+                                        .measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0))))
+                                )
+                                .font(.system(size: 40, weight: .semibold, design: .rounded))
                                 Text(current.summary).foregroundStyle(.secondary)
                             }
                         }
@@ -117,8 +123,11 @@ struct WeatherView: View {
                                                 .font(.caption2)
                                                 .foregroundStyle(.cyan)
                                         }
-                                        Text(hour.temperature.formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0)))))
-                                            .font(.subheadline.weight(.medium))
+                                        Text(
+                                            hour.temperature.formatted(
+                                                .measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0))))
+                                        )
+                                        .font(.subheadline.weight(.medium))
                                     }
                                 }
                             }
@@ -129,7 +138,11 @@ struct WeatherView: View {
 
                 Section {
                     Toggle(isOn: $weather.showsRadar) {
-                        Label { Text("Radar on Map") } icon: { IconTile(symbol: "cloud.rain.fill", color: .cyan) }
+                        Label {
+                            Text("Radar on Map")
+                        } icon: {
+                            IconTile(symbol: "cloud.rain.fill", color: .cyan)
+                        }
                     }
                     if weather.showsRadar, let valid = weather.radarValidAt {
                         LabeledContent("Radar Time", value: valid.formatted(date: .omitted, time: .shortened))
@@ -153,8 +166,9 @@ struct WeatherView: View {
             .refreshable { await weather.refresh(at: location.location, force: true) }
             .overlay {
                 if weather.current == nil && weather.alerts.isEmpty {
-                    ContentUnavailableView("Weather Unavailable", systemImage: "cloud.slash",
-                                           description: Text("Couldn't load the weather. Pull to try again."))
+                    ContentUnavailableView(
+                        "Weather Unavailable", systemImage: "cloud.slash",
+                        description: Text("Couldn't load the weather. Pull to try again."))
                 }
             }
         }

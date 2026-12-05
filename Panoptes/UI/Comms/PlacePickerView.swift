@@ -96,7 +96,9 @@ struct PlacePickerView: View {
                 }
                 if let circles = model.circles {
                     let people = circles.everyone.compactMap { member in
-                        circles.locations[member.id].map { PickedPlace(name: member.name, coordinate: $0.coordinate, symbol: "person.fill") }
+                        circles.locations[member.id].map {
+                            PickedPlace(name: member.name, coordinate: $0.coordinate, symbol: "person.fill")
+                        }
                     }
                     if !people.isEmpty {
                         Section("People") {

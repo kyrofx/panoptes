@@ -156,7 +156,8 @@ struct PlaceEditorView: View {
     private func move(to coordinate: CLLocationCoordinate2D) {
         center = coordinate
         withAnimation {
-            camera = .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: max(radius * 5, 600), longitudinalMeters: max(radius * 5, 600)))
+            camera = .region(
+                MKCoordinateRegion(center: coordinate, latitudinalMeters: max(radius * 5, 600), longitudinalMeters: max(radius * 5, 600)))
         }
     }
 

@@ -53,7 +53,8 @@ extension TransitStore {
             let distance = Geo.distance(position, bus.coordinate)
             guard distance <= limit else { continue }
             if isMoving, let course = report.course, let heading = bus.heading, !bus.isAtStop, (bus.speed ?? 0) > 0,
-               Geo.headingDifference(course, heading) > 45 {
+                Geo.headingDifference(course, heading) > 45
+            {
                 continue
             }
             if distance < (best?.distance ?? .greatestFiniteMagnitude) { best = (bus, distance) }
@@ -69,7 +70,8 @@ extension TransitStore {
     func predictArrivals(of bus: BTBus, on pattern: BTPattern, at positions: [Int]) async -> [PredictedArrival] {
         let indices = stopShapeIndices(for: pattern)
         guard let located = pattern.progress(of: bus.coordinate, heading: bus.isAtStop ? nil : bus.heading),
-              let first = positions.first, first < indices.count else { return [] }
+            let first = positions.first, first < indices.count
+        else { return [] }
         // Off the pattern's line, measure from the first stop asked about instead.
         let progress = located.distance <= 150 ? located.index : max(0, indices[first] - 1)
         var previous = Date.now
@@ -82,11 +84,15 @@ extension TransitStore {
             // there are the next trip's, after a layover, not this bus's arrival.
             let isTripEnd = position > 0 && position == pattern.stopCodes.count - 1
             if !isTripEnd { await loadDepartures(for: code, count: 10) }
-            let earliest = max(previous.addingTimeInterval(-30),
-                               Date.now.addingTimeInterval(estimate.timeIntervalSinceNow * 0.4 - 60))
-            let live = isTripEnd ? nil : (departures[code] ?? []).first {
-                $0.routeID == bus.routeID && ($0.patternName == pattern.name || $0.patternName.isEmpty) && $0.time >= earliest
-            }
+            let earliest = max(
+                previous.addingTimeInterval(-30),
+                Date.now.addingTimeInterval(estimate.timeIntervalSinceNow * 0.4 - 60))
+            let live =
+                isTripEnd
+                ? nil
+                : (departures[code] ?? []).first {
+                    $0.routeID == bus.routeID && ($0.patternName == pattern.name || $0.patternName.isEmpty) && $0.time >= earliest
+                }
             if let live, live.time.timeIntervalSince(estimate) < 15 * 60 {
                 result.append(PredictedArrival(position: position, time: live.time, isLive: true))
                 previous = live.time
@@ -120,7 +126,8 @@ extension TransitStore {
         var options: [InterceptOption] = []
         for prediction in await predictArrivals(of: bus, on: pattern, at: Array(candidates)) {
             guard let stop = stops[pattern.stopCodes[prediction.position]] else { continue }
-            let walk = await Directions.walkingTime(from: origin, to: stop.coordinate)
+            let walk =
+                await Directions.walkingTime(from: origin, to: stop.coordinate)
                 ?? Directions.estimatedWalk(origin.distance(from: stop.location))
             options.append(InterceptOption(stop: stop, walkTime: walk, busArrival: prediction.time, isLive: prediction.isLive))
         }

@@ -74,7 +74,9 @@ struct ProfileEditView: View {
             } header: {
                 Text("Bio")
             } footer: {
-                Text("Your profile lives in your KyroNET account and is shown to the people you share with. Photos are resized and stripped of location and camera details before upload.")
+                Text(
+                    "Your profile lives in your KyroNET account and is shown to the people you share with. Photos are resized and stripped of location and camera details before upload."
+                )
             }
 
             if let error {
@@ -132,7 +134,8 @@ struct ProfileEditView: View {
     }
 
     private var previewName: String {
-        displayName.isEmpty ? (suggestedDisplayName == "Display Name" ? (auth.user?.displayName ?? "Me") : suggestedDisplayName) : displayName
+        displayName.isEmpty
+            ? (suggestedDisplayName == "Display Name" ? (auth.user?.displayName ?? "Me") : suggestedDisplayName) : displayName
     }
 
     private var canSave: Bool {
@@ -173,11 +176,12 @@ struct ProfileEditView: View {
         }
         #endif
         do {
-            var profile = try await api.update(ProfilePatch(
-                username: trimmed(username).isEmpty ? nil : trimmed(username),
-                displayName: trimmed(displayName), firstName: trimmed(firstName),
-                lastName: trimmed(lastName), bio: trimmed(bio)
-            ))
+            var profile = try await api.update(
+                ProfilePatch(
+                    username: trimmed(username).isEmpty ? nil : trimmed(username),
+                    displayName: trimmed(displayName), firstName: trimmed(firstName),
+                    lastName: trimmed(lastName), bio: trimmed(bio)
+                ))
             if let newPhoto {
                 profile = try await api.uploadAvatar(newPhoto)
             } else if removePhoto {

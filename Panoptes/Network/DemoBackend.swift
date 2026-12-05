@@ -26,10 +26,12 @@ final class DemoBackend: PanoptesBackend {
         people = DemoPerson.sample
         let byID = Dictionary(uniqueKeysWithValues: people.map { ($0.member.id, $0.member) })
         storedCircles = [
-            SharingCircle(id: "roommates", name: "Roommates", ownerId: me.sub,
-                          members: [meMember, byID["alex"]!, byID["sam"]!], isSharing: true),
-            SharingCircle(id: "family", name: "Family", ownerId: "mom",
-                          members: [byID["mom"]!, meMember], isSharing: true),
+            SharingCircle(
+                id: "roommates", name: "Roommates", ownerId: me.sub,
+                members: [meMember, byID["alex"]!, byID["sam"]!], isSharing: true),
+            SharingCircle(
+                id: "family", name: "Family", ownerId: "mom",
+                members: [byID["mom"]!, meMember], isSharing: true),
         ]
         cryptoReady = Task { [weak self] in await self?.setUpCrypto() }
     }
@@ -90,7 +92,9 @@ final class DemoBackend: PanoptesBackend {
     }
 
     func renameCircle(id: String, name: String) async throws -> SharingCircle {
-        guard let index = storedCircles.firstIndex(where: { $0.id == id }) else { throw BackendError.http(status: 404, message: "Circle not found.") }
+        guard let index = storedCircles.firstIndex(where: { $0.id == id }) else {
+            throw BackendError.http(status: 404, message: "Circle not found.")
+        }
         storedCircles[index].name = name
         return storedCircles[index]
     }
@@ -101,8 +105,9 @@ final class DemoBackend: PanoptesBackend {
 
     func createInvite(circleID: String) async throws -> Invite {
         let code = String((0..<6).map { _ in "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".randomElement()! })
-        return Invite(code: code, url: URL(string: "dog.kyro.panoptes://join/\(code)")!,
-                      circleId: circleID, expiresAt: .now.addingTimeInterval(7 * 86400))
+        return Invite(
+            code: code, url: URL(string: "dog.kyro.panoptes://join/\(code)")!,
+            circleId: circleID, expiresAt: .now.addingTimeInterval(7 * 86400))
     }
 
     func acceptInvite(code: String) async throws -> SharingCircle {
@@ -141,7 +146,8 @@ final class DemoBackend: PanoptesBackend {
         await cryptoReady?.value
         let audience = Set(storedCircles.filter(\.isSharing).flatMap { $0.members.map(\.id) })
         guard let message = try? await crypto.seal(location, kind: .location, to: audience),
-              let reader = audience.subtracting([meID]).sorted().first.flatMap({ peers[$0] }) else { return }
+            let reader = audience.subtracting([meID]).sorted().first.flatMap({ peers[$0] })
+        else { return }
         _ = try await reader.open(message.sealed, as: LocationReport.self, kind: .location)
     }
 
@@ -189,10 +195,11 @@ final class DemoBackend: PanoptesBackend {
 
     func devices() async throws -> [UserDevice] {
         try await Task.sleep(for: .milliseconds(250))
-        let ipad = LocationReport(latitude: 37.2199, longitude: -80.4181, altitude: nil, horizontalAccuracy: 30,
-                                  verticalAccuracy: nil, speed: nil, course: nil, floor: nil,
-                                  timestamp: .now.addingTimeInterval(-3 * 3600), batteryLevel: 0.64,
-                                  batteryState: .unplugged, activity: .stationary, deviceId: "demo-ipad", deviceName: "iPad")
+        let ipad = LocationReport(
+            latitude: 37.2199, longitude: -80.4181, altitude: nil, horizontalAccuracy: 30,
+            verticalAccuracy: nil, speed: nil, course: nil, floor: nil,
+            timestamp: .now.addingTimeInterval(-3 * 3600), batteryLevel: 0.64,
+            batteryState: .unplugged, activity: .stationary, deviceId: "demo-ipad", deviceName: "iPad")
         return [UserDevice(id: "demo-ipad", name: "iPad", model: "iPad Air", lastSeen: ipad.timestamp, location: ipad)]
     }
 
@@ -205,8 +212,10 @@ final class DemoBackend: PanoptesBackend {
         later(4) { [weak self] in
             let content = PingContent(latitude: 37.2296, longitude: -80.4152, label: "Squires", message: "On my way")
             guard let ping = await self?.relay(content, .ping, from: "alex") else { return nil }
-            return .ping(Ping(id: UUID().uuidString, fromUserId: "alex", latitude: ping.latitude, longitude: ping.longitude,
-                              label: ping.label, message: ping.message, timestamp: .now))
+            return .ping(
+                Ping(
+                    id: UUID().uuidString, fromUserId: "alex", latitude: ping.latitude, longitude: ping.longitude,
+                    label: ping.label, message: ping.message, timestamp: .now))
         }
     }
 
@@ -219,19 +228,23 @@ final class DemoBackend: PanoptesBackend {
             }
         case .eta:
             later(2.5) { [weak self] in
-                let content = DestinationContent(destinationName: "Home", latitude: 37.2199, longitude: -80.4181,
-                                                 expectedArrival: .now.addingTimeInterval(14 * 60), mode: .walking)
+                let content = DestinationContent(
+                    destinationName: "Home", latitude: 37.2199, longitude: -80.4181,
+                    expectedArrival: .now.addingTimeInterval(14 * 60), mode: .walking)
                 guard let eta = await self?.relay(content, .eta, from: userID) else { return nil }
-                return .etaShare(ETAShare(id: UUID().uuidString, userId: userID, destinationName: eta.destinationName,
-                                          latitude: eta.latitude, longitude: eta.longitude,
-                                          expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: .now))
+                return .etaShare(
+                    ETAShare(
+                        id: UUID().uuidString, userId: userID, destinationName: eta.destinationName,
+                        latitude: eta.latitude, longitude: eta.longitude,
+                        expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: .now))
             }
         }
     }
 
     func shareETA(_ eta: ETAShareRequest) async throws -> ETAShare {
-        ETAShare(id: UUID().uuidString, userId: meID, destinationName: eta.destinationName, latitude: eta.latitude,
-                 longitude: eta.longitude, expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: .now)
+        ETAShare(
+            id: UUID().uuidString, userId: meID, destinationName: eta.destinationName, latitude: eta.latitude,
+            longitude: eta.longitude, expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: .now)
     }
 
     func updateETA(id: String, expectedArrival: Date) async throws {}
@@ -255,9 +268,10 @@ final class DemoBackend: PanoptesBackend {
     func confirmCheckIn(id: String) async throws {}
 
     func startTrip(_ request: TripRequest) async throws -> Trip {
-        Trip(id: UUID().uuidString, userId: meID, destinationName: request.destinationName, latitude: request.latitude,
-             longitude: request.longitude, expectedArrival: request.expectedArrival, mode: request.mode,
-             watchers: request.watchers, status: .active, startedAt: .now)
+        Trip(
+            id: UUID().uuidString, userId: meID, destinationName: request.destinationName, latitude: request.latitude,
+            longitude: request.longitude, expectedArrival: request.expectedArrival, mode: request.mode,
+            watchers: request.watchers, status: .active, startedAt: .now)
     }
 
     func updateTrip(id: String, expectedArrival: Date) async throws {}
@@ -267,14 +281,18 @@ final class DemoBackend: PanoptesBackend {
     func accessLog() async throws -> [AccessLogEntry] {
         try await Task.sleep(for: .milliseconds(250))
         return [
-            AccessLogEntry(id: "a1", viewerId: "alex", viewerName: "Alex Rivera", kind: .viewed, circleId: "roommates",
-                           timestamp: .now.addingTimeInterval(-6 * 60)),
-            AccessLogEntry(id: "a2", viewerId: "mom", viewerName: "Mom", kind: .requested, circleId: "family",
-                           timestamp: .now.addingTimeInterval(-2 * 3600)),
-            AccessLogEntry(id: "a3", viewerId: "sam", viewerName: "Sam Okafor", kind: .viewed, circleId: "roommates",
-                           timestamp: .now.addingTimeInterval(-5 * 3600)),
-            AccessLogEntry(id: "a4", viewerId: nil, viewerName: "Someone with your link", kind: .linkOpened, circleId: nil,
-                           timestamp: .now.addingTimeInterval(-26 * 3600)),
+            AccessLogEntry(
+                id: "a1", viewerId: "alex", viewerName: "Alex Rivera", kind: .viewed, circleId: "roommates",
+                timestamp: .now.addingTimeInterval(-6 * 60)),
+            AccessLogEntry(
+                id: "a2", viewerId: "mom", viewerName: "Mom", kind: .requested, circleId: "family",
+                timestamp: .now.addingTimeInterval(-2 * 3600)),
+            AccessLogEntry(
+                id: "a3", viewerId: "sam", viewerName: "Sam Okafor", kind: .viewed, circleId: "roommates",
+                timestamp: .now.addingTimeInterval(-5 * 3600)),
+            AccessLogEntry(
+                id: "a4", viewerId: nil, viewerName: "Someone with your link", kind: .linkOpened, circleId: nil,
+                timestamp: .now.addingTimeInterval(-26 * 3600)),
         ]
     }
 
@@ -282,8 +300,9 @@ final class DemoBackend: PanoptesBackend {
 
     func createTemporaryShare(expiresAt: Date) async throws -> TemporaryShare {
         let code = String((0..<10).map { _ in "abcdefghijkmnpqrstuvwxyz23456789".randomElement()! })
-        let share = TemporaryShare(id: code, url: URL(string: "https://panoptes.kyro.dog/s/\(code)")!,
-                                   createdAt: .now, expiresAt: expiresAt)
+        let share = TemporaryShare(
+            id: code, url: URL(string: "https://panoptes.kyro.dog/s/\(code)")!,
+            createdAt: .now, expiresAt: expiresAt)
         shares.append(share)
         return share
     }
@@ -325,7 +344,7 @@ private struct DemoPerson {
     var member: Member
     var route: [CLLocationCoordinate2D]
     var progress: Double
-    var speed: Double // route segments per tick
+    var speed: Double  // route segments per tick
     var battery: Double
     var activity: MotionActivity
     var charging = false
@@ -345,8 +364,9 @@ private struct DemoPerson {
         let i = Int(progress) % route.count
         let j = (i + 1) % route.count
         let t = progress - Double(Int(progress))
-        return .init(latitude: route[i].latitude + (route[j].latitude - route[i].latitude) * t,
-                     longitude: route[i].longitude + (route[j].longitude - route[i].longitude) * t)
+        return .init(
+            latitude: route[i].latitude + (route[j].latitude - route[i].latitude) * t,
+            longitude: route[i].longitude + (route[j].longitude - route[i].longitude) * t)
     }
 
     var course: Double? {
@@ -359,29 +379,35 @@ private struct DemoPerson {
     }
 
     var memberLocation: MemberLocation {
-        MemberLocation(userId: member.id, location: LocationReport(
-            latitude: coordinate.latitude, longitude: coordinate.longitude, altitude: 634,
-            horizontalAccuracy: accuracy, verticalAccuracy: 4,
-            speed: speed > 0 ? speed * 40 : 0, course: course, floor: nil,
-            timestamp: .now.addingTimeInterval(-age),
-            batteryLevel: battery, batteryState: charging ? .charging : .unplugged,
-            activity: activity, deviceId: "demo-\(member.id)", deviceName: "iPhone"
-        ))
+        MemberLocation(
+            userId: member.id,
+            location: LocationReport(
+                latitude: coordinate.latitude, longitude: coordinate.longitude, altitude: 634,
+                horizontalAccuracy: accuracy, verticalAccuracy: 4,
+                speed: speed > 0 ? speed * 40 : 0, course: course, floor: nil,
+                timestamp: .now.addingTimeInterval(-age),
+                batteryLevel: battery, batteryState: charging ? .charging : .unplugged,
+                activity: activity, deviceId: "demo-\(member.id)", deviceName: "iPhone"
+            ))
     }
 
     static let sample: [DemoPerson] = [
         DemoPerson(
             member: Member(id: "alex", name: "Alex Rivera", avatarURL: nil, role: .member, isSharing: true),
-            route: [.init(latitude: 37.2284, longitude: -80.4234), .init(latitude: 37.2297, longitude: -80.4206),
-                    .init(latitude: 37.2310, longitude: -80.4178), .init(latitude: 37.2296, longitude: -80.4152),
-                    .init(latitude: 37.2272, longitude: -80.4190)],
+            route: [
+                .init(latitude: 37.2284, longitude: -80.4234), .init(latitude: 37.2297, longitude: -80.4206),
+                .init(latitude: 37.2310, longitude: -80.4178), .init(latitude: 37.2296, longitude: -80.4152),
+                .init(latitude: 37.2272, longitude: -80.4190),
+            ],
             progress: 0, speed: 0.04, battery: 0.82, activity: .walking
         ),
         DemoPerson(
             member: Member(id: "sam", name: "Sam Okafor", avatarURL: nil, role: .member, isSharing: true),
-            route: [.init(latitude: 37.2299, longitude: -80.4130), .init(latitude: 37.2335, longitude: -80.4087),
-                    .init(latitude: 37.2390, longitude: -80.4120), .init(latitude: 37.2353, longitude: -80.4195),
-                    .init(latitude: 37.2299, longitude: -80.4130)],
+            route: [
+                .init(latitude: 37.2299, longitude: -80.4130), .init(latitude: 37.2335, longitude: -80.4087),
+                .init(latitude: 37.2390, longitude: -80.4120), .init(latitude: 37.2353, longitude: -80.4195),
+                .init(latitude: 37.2299, longitude: -80.4130),
+            ],
             progress: 1.3, speed: 0.12, battery: 0.41, activity: .automotive, accuracy: 48
         ),
         DemoPerson(

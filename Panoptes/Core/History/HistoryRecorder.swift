@@ -21,8 +21,8 @@ final class HistoryRecorder {
 
     func record(_ location: CLLocation, activity: MotionActivity, batteryLevel: Double?) {
         guard isEnabled,
-              location.horizontalAccuracy >= 0,
-              location.horizontalAccuracy <= maxAccuracy
+            location.horizontalAccuracy >= 0,
+            location.horizontalAccuracy <= maxAccuracy
         else { return }
 
         if let lastSaved {

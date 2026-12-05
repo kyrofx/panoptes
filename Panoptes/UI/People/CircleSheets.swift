@@ -124,9 +124,11 @@ struct InviteSheet: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    ShareLink(item: invite.url,
-                              subject: Text("Join \(circleName) on Panoptes"),
-                              message: Text("Join \(circleName) on Panoptes with code \(invite.code)")) {
+                    ShareLink(
+                        item: invite.url,
+                        subject: Text("Join \(circleName) on Panoptes"),
+                        message: Text("Join \(circleName) on Panoptes with code \(invite.code)")
+                    ) {
                         Label("Share Invite", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity)
                     }

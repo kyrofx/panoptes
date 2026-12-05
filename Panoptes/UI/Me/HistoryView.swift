@@ -32,9 +32,11 @@ struct HistoryView: View {
 
             if samples.isEmpty {
                 if hasLoaded {
-                    ContentUnavailableView("No History", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
-                                           description: Text("Nothing was recorded in this time range."))
-                        .listRowBackground(Color.clear)
+                    ContentUnavailableView(
+                        "No History", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
+                        description: Text("Nothing was recorded in this time range.")
+                    )
+                    .listRowBackground(Color.clear)
                 }
             } else {
                 Section("Playback") {
@@ -71,7 +73,9 @@ struct HistoryView: View {
                     Section("Timeline") {
                         let refs = places.map(PlaceRef.init)
                         ForEach(summary.timeline) { entry in
-                            Button { select(entry) } label: {
+                            Button {
+                                select(entry)
+                            } label: {
                                 TimelineEntryRow(entry: entry, places: refs)
                             }
                             .tint(.primary)
@@ -148,8 +152,9 @@ struct HistoryView: View {
         model.history.flush()
         let range = rangeStart..<rangeEnd
         // Pad the fetch so stays that cross the range's edges are measured whole.
-        let padded = await HistoryLoader.points(in: context, from: range.lowerBound.addingTimeInterval(-12 * 3600),
-                                                to: range.upperBound.addingTimeInterval(12 * 3600))
+        let padded = await HistoryLoader.points(
+            in: context, from: range.lowerBound.addingTimeInterval(-12 * 3600),
+            to: range.upperBound.addingTimeInterval(12 * 3600))
         guard !Task.isCancelled else { return }
         let result = await HistoryRangeSummary.make(padded, range: range, now: .now)
         guard !Task.isCancelled else { return }

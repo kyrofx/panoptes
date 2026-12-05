@@ -81,9 +81,11 @@ struct MemberDetailView: View {
                         if let drive = drivingTime {
                             LabeledContent("Driving", value: drive.travelTimeText)
                         }
-                        LabeledContent("Accuracy", value: report.horizontalAccuracy >= 0
-                                       ? "±\(Format.distance(report.horizontalAccuracy)) · \(LocationFixStyle(report).label)"
-                                       : LocationFixStyle(report).label)
+                        LabeledContent(
+                            "Accuracy",
+                            value: report.horizontalAccuracy >= 0
+                                ? "±\(Format.distance(report.horizontalAccuracy)) · \(LocationFixStyle(report).label)"
+                                : LocationFixStyle(report).label)
                         if let altitude = report.altitude {
                             LabeledContent("Elevation", value: Format.elevation(altitude))
                         }
@@ -146,8 +148,9 @@ struct MemberDetailView: View {
                 case .findNearby:
                     FindNearbyView(memberID: memberID, name: member.name)
                 case .shareETA:
-                    ShareETASheet(recipient: .user(memberID), recipientName: member.name,
-                                  initialDestination: report.map { PickedPlace(name: member.name, coordinate: $0.coordinate, symbol: "person.fill") })
+                    ShareETASheet(
+                        recipient: .user(memberID), recipientName: member.name,
+                        initialDestination: report.map { PickedPlace(name: member.name, coordinate: $0.coordinate, symbol: "person.fill") })
                 }
             }
             .onChange(of: model.comms?.composeETAFor, initial: true) { _, id in
@@ -209,7 +212,8 @@ struct MemberDetailView: View {
 
     private func loadAddress(_ report: LocationReport) async {
         guard let request = MKReverseGeocodingRequest(location: report.clLocation),
-              let item = try? await request.mapItems.first else { return }
+            let item = try? await request.mapItems.first
+        else { return }
         address = item.address?.shortAddress ?? item.name
     }
 

@@ -66,8 +66,9 @@ struct ExportHistoryView: View {
     }
 
     private var export: HistoryExport {
-        HistoryExport(format: format, points: points, interval: interval,
-                      places: places.map(PlaceRef.init), names: PlaceNamer.shared.names)
+        HistoryExport(
+            format: format, points: points, interval: interval,
+            places: places.map(PlaceRef.init), names: PlaceNamer.shared.names)
     }
 
     private func load() async {

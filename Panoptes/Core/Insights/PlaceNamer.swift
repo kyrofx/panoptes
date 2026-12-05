@@ -51,7 +51,8 @@ final class PlaceNamer {
 
     init() {
         if let data = try? Data(contentsOf: Self.fileURL),
-           let store = try? JSONDecoder().decode(Store.self, from: data) {
+            let store = try? JSONDecoder().decode(Store.self, from: data)
+        {
             names = store.names
             airports = store.airports
         }
@@ -64,7 +65,10 @@ final class PlaceNamer {
         var bestDistance = Self.matchRadius
         for entry in names {
             let d = Haversine.distance(entry.coordinate, coordinate)
-            if d <= bestDistance { best = entry; bestDistance = d }
+            if d <= bestDistance {
+                best = entry
+                bestDistance = d
+            }
         }
         return best
     }
@@ -89,7 +93,7 @@ final class PlaceNamer {
         if let hit = cached(near: coordinate) { return hit }
         let key = Self.key(coordinate)
         guard Date.now >= pausedUntil, !inFlight.contains(key),
-              let request = MKReverseGeocodingRequest(location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
+            let request = MKReverseGeocodingRequest(location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
         else { return nil }
         inFlight.insert(key)
         defer { inFlight.remove(key) }
@@ -152,11 +156,13 @@ final class PlaceNamer {
             }
         }
         guard succeeded else { return nil }
-        let nearest = items
+        let nearest =
+            items
             .filter { Haversine.distance($0.location.coordinate, coordinate) < 60_000 }
             .min { Haversine.distance($0.location.coordinate, coordinate) < Haversine.distance($1.location.coordinate, coordinate) }
-        let entry = CachedAirport(latitude: coordinate.latitude, longitude: coordinate.longitude,
-                                  name: nearest?.name, city: nearest?.addressRepresentations?.cityName)
+        let entry = CachedAirport(
+            latitude: coordinate.latitude, longitude: coordinate.longitude,
+            name: nearest?.name, city: nearest?.addressRepresentations?.cityName)
         airports.append(entry)
         save()
         return entry

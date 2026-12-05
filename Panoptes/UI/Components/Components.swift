@@ -33,7 +33,7 @@ struct AvatarView: View {
 
     static func color(for name: String) -> Color {
         let palette: [Color] = [.blue, .green, .orange, .pink, .purple, .teal, .indigo, .mint, .red, .cyan]
-        let hash = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7FFFFFFF }
+        let hash = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7FFF_FFFF }
         return palette[hash % palette.count]
     }
 }
@@ -99,14 +99,18 @@ nonisolated enum Format {
     static func distance(_ meters: CLLocationDistance) -> String {
         let measurement = Measurement(value: meters, unit: UnitLength.meters)
         let usesMiles = Locale.current.measurementSystem != .metric
-        let (unit, small, threshold): (UnitLength, UnitLength, Double) = usesMiles
+        let (unit, small, threshold): (UnitLength, UnitLength, Double) =
+            usesMiles
             ? (.miles, .feet, 160.9) : (.kilometers, .meters, 1000)
         if meters < threshold {
             return measurement.converted(to: small)
                 .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
         }
         return measurement.converted(to: unit)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(meters < threshold * 10 ? 1 : 0))))
+            .formatted(
+                .measurement(
+                    width: .abbreviated, usage: .asProvided,
+                    numberFormatStyle: .number.precision(.fractionLength(meters < threshold * 10 ? 1 : 0))))
     }
 
     static func speed(_ metersPerSecond: Double) -> String {
@@ -128,7 +132,8 @@ nonisolated enum Format {
 
 nonisolated extension CLLocationCoordinate2D {
     func bearing(to other: CLLocationCoordinate2D) -> Double {
-        let lat1 = latitude * .pi / 180, lat2 = other.latitude * .pi / 180
+        let lat1 = latitude * .pi / 180
+        let lat2 = other.latitude * .pi / 180
         let dLon = (other.longitude - longitude) * .pi / 180
         let y = sin(dLon) * cos(lat2)
         let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)

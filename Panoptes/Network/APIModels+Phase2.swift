@@ -117,7 +117,9 @@ nonisolated struct EmergencyInfo: Codable, Hashable, Sendable {
     var notes = ""
 
     var isEmpty: Bool {
-        [fullName, dateOfBirth, bloodType, allergies, medications, conditions, notes].allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+        [fullName, dateOfBirth, bloodType, allergies, medications, conditions, notes].allSatisfy {
+            $0.trimmingCharacters(in: .whitespaces).isEmpty
+        }
     }
 }
 
@@ -187,7 +189,10 @@ nonisolated struct TripEventReport: Codable, Sendable {
 
 /// Body for POST /alerts: alerts the app detects itself.
 nonisolated struct AlertReport: Codable, Sendable {
-    nonisolated enum Kind: String, Codable, Sendable { case lowBattery = "low_battery", crash }
+    nonisolated enum Kind: String, Codable, Sendable {
+        case lowBattery = "low_battery"
+        case crash
+    }
     var kind: Kind
     var latitude: Double?
     var longitude: Double?
@@ -198,9 +203,17 @@ nonisolated struct AlertReport: Codable, Sendable {
 /// A safety alert about someone else, pushed by the server.
 nonisolated struct SafetyAlert: Codable, Identifiable, Hashable, Sendable {
     nonisolated enum Kind: String, Codable, Sendable {
-        case sos, sosEnded = "sos_ended", checkInMissed = "check_in_missed", lowBattery = "low_battery"
-        case offline, crash, tripStarted = "trip_started", tripDeviation = "trip_deviation"
-        case tripStationary = "trip_stationary", tripLate = "trip_late", tripArrived = "trip_arrived", tripEnded = "trip_ended"
+        case sos
+        case sosEnded = "sos_ended"
+        case checkInMissed = "check_in_missed"
+        case lowBattery = "low_battery"
+        case offline, crash
+        case tripStarted = "trip_started"
+        case tripDeviation = "trip_deviation"
+        case tripStationary = "trip_stationary"
+        case tripLate = "trip_late"
+        case tripArrived = "trip_arrived"
+        case tripEnded = "trip_ended"
     }
     let id: String
     let kind: Kind
@@ -221,7 +234,11 @@ nonisolated struct SafetyAlert: Codable, Identifiable, Hashable, Sendable {
 }
 
 nonisolated struct AccessLogEntry: Codable, Identifiable, Hashable, Sendable {
-    nonisolated enum Kind: String, Codable, Sendable { case viewed, linkOpened = "link_opened", requested }
+    nonisolated enum Kind: String, Codable, Sendable {
+        case viewed
+        case linkOpened = "link_opened"
+        case requested
+    }
     let id: String
     var viewerId: String?
     var viewerName: String

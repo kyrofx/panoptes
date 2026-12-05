@@ -60,7 +60,10 @@ final class SavedPlace {
 
     var coordinate: CLLocationCoordinate2D {
         get { .init(latitude: latitude, longitude: longitude) }
-        set { latitude = newValue.latitude; longitude = newValue.longitude }
+        set {
+            latitude = newValue.latitude
+            longitude = newValue.longitude
+        }
     }
 }
 
@@ -100,7 +103,8 @@ enum PanoptesStore {
     static func makeContainer() -> ModelContainer {
         let cloud = ModelConfiguration(schema: schema, cloudKitDatabase: .private(AppConfig.cloudKitContainer))
         if FileManager.default.ubiquityIdentityToken != nil,
-           let container = try? ModelContainer(for: schema, configurations: cloud) {
+            let container = try? ModelContainer(for: schema, configurations: cloud)
+        {
             return container
         }
         let local = ModelConfiguration(schema: schema, cloudKitDatabase: .none)

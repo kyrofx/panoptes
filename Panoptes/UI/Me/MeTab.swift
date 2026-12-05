@@ -47,7 +47,11 @@ struct MeTab: View {
                             LabeledContent {
                                 if safety.isSOSActive { Text("Active").foregroundStyle(.red).fontWeight(.semibold) }
                             } label: {
-                                Label { Text("Emergency SOS").foregroundStyle(Color.primary) } icon: { IconTile(symbol: "sos", color: .red) }
+                                Label {
+                                    Text("Emergency SOS").foregroundStyle(Color.primary)
+                                } icon: {
+                                    IconTile(symbol: "sos", color: .red)
+                                }
                             }
                         }
                         NavigationLink {
@@ -58,7 +62,11 @@ struct MeTab: View {
                                     Text("Due \(checkIn.deadline.formatted(date: .omitted, time: .shortened))")
                                 }
                             } label: {
-                                Label { Text("Check-In") } icon: { IconTile(symbol: "timer", color: .orange) }
+                                Label {
+                                    Text("Check-In")
+                                } icon: {
+                                    IconTile(symbol: "timer", color: .orange)
+                                }
                             }
                         }
                         NavigationLink {
@@ -67,13 +75,21 @@ struct MeTab: View {
                             LabeledContent {
                                 if let trip = safety.trip { Text(trip.destinationName) }
                             } label: {
-                                Label { Text("Safe Trip") } icon: { IconTile(symbol: "figure.walk.motion", color: .green) }
+                                Label {
+                                    Text("Safe Trip")
+                                } icon: {
+                                    IconTile(symbol: "figure.walk.motion", color: .green)
+                                }
                             }
                         }
                         NavigationLink {
                             SafetySettingsView()
                         } label: {
-                            Label { Text("Safety Settings") } icon: { IconTile(symbol: "cross.case.fill", color: .pink) }
+                            Label {
+                                Text("Safety Settings")
+                            } icon: {
+                                IconTile(symbol: "cross.case.fill", color: .pink)
+                            }
                         }
                     }
                 }
@@ -82,7 +98,11 @@ struct MeTab: View {
                     if let circles = model.circles {
                         @Bindable var circles = circles
                         Toggle(isOn: $circles.isSharingLocation) {
-                            Label { Text("Share My Location") } icon: { IconTile(symbol: "location.fill", color: .blue) }
+                            Label {
+                                Text("Share My Location")
+                            } icon: {
+                                IconTile(symbol: "location.fill", color: .blue)
+                            }
                         }
                         NavigationLink {
                             CirclesSettingsView()
@@ -90,23 +110,39 @@ struct MeTab: View {
                             LabeledContent {
                                 Text("\(circles.circles.count)")
                             } label: {
-                                Label { Text("Circles") } icon: { IconTile(symbol: "person.3.fill", color: .indigo) }
+                                Label {
+                                    Text("Circles")
+                                } icon: {
+                                    IconTile(symbol: "person.3.fill", color: .indigo)
+                                }
                             }
                         }
                         NavigationLink {
                             TemporarySharesView()
                         } label: {
-                            Label { Text("Share Temporarily") } icon: { IconTile(symbol: "link", color: .teal) }
+                            Label {
+                                Text("Share Temporarily")
+                            } icon: {
+                                IconTile(symbol: "link", color: .teal)
+                            }
                         }
                         NavigationLink {
                             AccessLogView()
                         } label: {
-                            Label { Text("Access Log") } icon: { IconTile(symbol: "eye.fill", color: .gray) }
+                            Label {
+                                Text("Access Log")
+                            } icon: {
+                                IconTile(symbol: "eye.fill", color: .gray)
+                            }
                         }
                         NavigationLink {
                             EncryptionView()
                         } label: {
-                            Label { Text("Encryption") } icon: { IconTile(symbol: "lock.shield.fill", color: .green) }
+                            Label {
+                                Text("Encryption")
+                            } icon: {
+                                IconTile(symbol: "lock.shield.fill", color: .green)
+                            }
                         }
                         .badge(model.crypto?.keyChanges.isEmpty == false ? Text("New") : nil)
                     }
@@ -120,13 +156,21 @@ struct MeTab: View {
                     NavigationLink {
                         DevicesView()
                     } label: {
-                        Label { Text("My Devices") } icon: { IconTile(symbol: "macbook.and.iphone", color: .blue) }
+                        Label {
+                            Text("My Devices")
+                        } icon: {
+                            IconTile(symbol: "macbook.and.iphone", color: .blue)
+                        }
                     }
                     LabeledContent {
                         Text(locationAccessLabel)
                             .foregroundStyle(location.hasAlways ? Color.secondary : Color.orange)
                     } label: {
-                        Label { Text("Location Access") } icon: { IconTile(symbol: "location.circle.fill", color: .green) }
+                        Label {
+                            Text("Location Access")
+                        } icon: {
+                            IconTile(symbol: "location.circle.fill", color: .green)
+                        }
                     }
                     if !location.hasAlways {
                         Button("Change in Settings") {
@@ -143,7 +187,11 @@ struct MeTab: View {
                             Text(device.activity.label)
                         }
                     } label: {
-                        Label { Text("Activity") } icon: { IconTile(symbol: "figure.walk", color: .orange) }
+                        Label {
+                            Text("Activity")
+                        } icon: {
+                            IconTile(symbol: "figure.walk", color: .orange)
+                        }
                     }
                     LabeledContent {
                         if device.batteryLevel == nil {
@@ -152,13 +200,21 @@ struct MeTab: View {
                             BatteryView(level: device.batteryLevel, state: device.batteryState)
                         }
                     } label: {
-                        Label { Text("Battery") } icon: { IconTile(symbol: "battery.75percent", color: .green) }
+                        Label {
+                            Text("Battery")
+                        } icon: {
+                            IconTile(symbol: "battery.75percent", color: .green)
+                        }
                     }
                     if let fix = location.location {
                         LabeledContent {
                             Text("±\(Format.distance(fix.horizontalAccuracy)) · \(FreshnessText.label(for: fix.timestamp))")
                         } label: {
-                            Label { Text("GPS") } icon: { IconTile(symbol: "dot.radiowaves.up.forward", color: .teal) }
+                            Label {
+                                Text("GPS")
+                            } icon: {
+                                IconTile(symbol: "dot.radiowaves.up.forward", color: .teal)
+                            }
                         }
                     }
                 }
@@ -167,30 +223,54 @@ struct MeTab: View {
                     NavigationLink {
                         HistoryView(detent: $detent)
                     } label: {
-                        Label { Text("Location History") } icon: { IconTile(symbol: "clock.arrow.circlepath", color: .purple) }
+                        Label {
+                            Text("Location History")
+                        } icon: {
+                            IconTile(symbol: "clock.arrow.circlepath", color: .purple)
+                        }
                     }
                     NavigationLink {
                         InsightsView(detent: $detent)
                     } label: {
-                        Label { Text("Insights") } icon: { IconTile(symbol: "chart.bar.fill", color: .pink) }
+                        Label {
+                            Text("Insights")
+                        } icon: {
+                            IconTile(symbol: "chart.bar.fill", color: .pink)
+                        }
                     }
                     NavigationLink {
                         SearchHistoryView(detent: $detent)
                     } label: {
-                        Label { Text("Search History") } icon: { IconTile(symbol: "magnifyingglass", color: .gray) }
+                        Label {
+                            Text("Search History")
+                        } icon: {
+                            IconTile(symbol: "magnifyingglass", color: .gray)
+                        }
                     }
                     NavigationLink {
                         ExportHistoryView()
                     } label: {
-                        Label { Text("Export") } icon: { IconTile(symbol: "square.and.arrow.up", color: .blue) }
+                        Label {
+                            Text("Export")
+                        } icon: {
+                            IconTile(symbol: "square.and.arrow.up", color: .blue)
+                        }
                     }
                     Toggle(isOn: $model.isHistoryEnabled) {
-                        Label { Text("Save History") } icon: { IconTile(symbol: "record.circle", color: .red) }
+                        Label {
+                            Text("Save History")
+                        } icon: {
+                            IconTile(symbol: "record.circle", color: .red)
+                        }
                     }
                     LabeledContent {
                         Text(PanoptesStore.isCloudSyncAvailable ? "On" : "Off")
                     } label: {
-                        Label { Text("iCloud Sync") } icon: { IconTile(symbol: "icloud.fill", color: .cyan) }
+                        Label {
+                            Text("iCloud Sync")
+                        } icon: {
+                            IconTile(symbol: "icloud.fill", color: .cyan)
+                        }
                     }
                     // Dialogs attach to their buttons so the popover points at what was tapped.
                     Button("Delete All History", role: .destructive) { confirmDeleteHistory = true }
@@ -211,27 +291,48 @@ struct MeTab: View {
 
                 Section("Map") {
                     Toggle(isOn: $map.showsTraffic) {
-                        Label { Text("Traffic") } icon: { IconTile(symbol: "car.rear.road.lane", color: .red) }
+                        Label {
+                            Text("Traffic")
+                        } icon: {
+                            IconTile(symbol: "car.rear.road.lane", color: .red)
+                        }
                     }
                     Toggle(isOn: $map.showsBusesAlways) {
-                        Label { Text("Always Show Buses") } icon: { IconTile(symbol: "bus.fill", color: .orange) }
+                        Label {
+                            Text("Always Show Buses")
+                        } icon: {
+                            IconTile(symbol: "bus.fill", color: .orange)
+                        }
                     }
                     Toggle(isOn: $weather.showsRadar) {
-                        Label { Text("Weather Radar") } icon: { IconTile(symbol: "cloud.rain.fill", color: .cyan) }
+                        Label {
+                            Text("Weather Radar")
+                        } icon: {
+                            IconTile(symbol: "cloud.rain.fill", color: .cyan)
+                        }
                     }
                     Toggle(isOn: $campus.showsParking) {
-                        Label { Text("Parking Lots") } icon: { IconTile(symbol: "parkingsign", color: .blue) }
+                        Label {
+                            Text("Parking Lots")
+                        } icon: {
+                            IconTile(symbol: "parkingsign", color: .blue)
+                        }
                     }
                 }
 
                 Section {
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
                     Button(auth.isDemo ? "Exit Demo" : "Sign Out", role: .destructive) { confirmSignOut = true }
-                        .confirmationDialog(auth.isDemo ? "Exit the demo?" : "Sign out of Panoptes?",
-                                            isPresented: $confirmSignOut, titleVisibility: .visible) {
+                        .confirmationDialog(
+                            auth.isDemo ? "Exit the demo?" : "Sign out of Panoptes?",
+                            isPresented: $confirmSignOut, titleVisibility: .visible
+                        ) {
                             Button(auth.isDemo ? "Exit Demo" : "Sign Out", role: .destructive) { Task { await model.signOut() } }
                         } message: {
-                            Text(auth.isDemo ? "You'll return to the sign-in screen." : "Your circles stop seeing your location until you sign in again.")
+                            Text(
+                                auth.isDemo
+                                    ? "You'll return to the sign-in screen."
+                                    : "Your circles stop seeing your location until you sign in again.")
                         }
                 } footer: {
                     Text("KyroNET Panoptes")

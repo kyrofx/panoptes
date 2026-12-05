@@ -30,7 +30,8 @@ nonisolated enum Keychain {
         ]
         var result: AnyObject?
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
+            let data = result as? Data
+        else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 

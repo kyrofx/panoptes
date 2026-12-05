@@ -69,7 +69,8 @@ final class TransitStore {
 
     var sortedRoutes: [BTRoute] {
         routes.values.sorted {
-            let a = favoriteRouteIDs.contains($0.id), b = favoriteRouteIDs.contains($1.id)
+            let a = favoriteRouteIDs.contains($0.id)
+            let b = favoriteRouteIDs.contains($1.id)
             return a != b ? a : $0.id < $1.id
         }
     }
@@ -135,7 +136,8 @@ final class TransitStore {
     func upcomingStopPositions(of bus: BTBus, on pattern: BTPattern) -> [Int] {
         let indices = stopShapeIndices(for: pattern)
         guard let progress = pattern.progress(of: bus.coordinate, heading: bus.isAtStop ? nil : bus.heading),
-              progress.distance <= 150 else {
+            progress.distance <= 150
+        else {
             // Off its pattern's line (a detour, or a stale pattern name): trust the feed's stop.
             guard let code = bus.stopCode, let start = pattern.stopCodes.firstIndex(of: code) else { return [] }
             return Array(pattern.stopCodes.indices[start...])
@@ -153,7 +155,8 @@ final class TransitStore {
     func previousStop(before stopID: String, routeID: String?) -> BTStop? {
         let pattern: BTPattern?
         if let ride = currentRide, routeID == nil || routeID == ride.routeID,
-           let ridePattern = patterns[ride.patternName], ridePattern.stopCodes.contains(stopID) {
+            let ridePattern = patterns[ride.patternName], ridePattern.stopCodes.contains(stopID)
+        {
             pattern = ridePattern
         } else if let routeID {
             pattern = self.pattern(routeID: routeID, serving: stopID)
@@ -205,7 +208,8 @@ final class TransitStore {
                         group.addTask { try await provider.pattern(named: item.name, routeID: item.routeID) }
                     }
                     for try await result in group {
-                        let pattern = result.pattern, patternStops = result.stops
+                        let pattern = result.pattern
+                        let patternStops = result.stops
                         loadedPatterns[pattern.name] = pattern
                         for stop in patternStops {
                             if var existing = loadedStops[stop.id] {
@@ -230,9 +234,11 @@ final class TransitStore {
             // Offline: an old network beats an empty screen. Routes and stops rarely change.
             if routes.isEmpty, let cache, !cache.patterns.isEmpty {
                 // Caches from before routes were saved: name routes by their short names.
-                let cachedRoutes = cache.routes ?? Set(cache.patterns.values.map(\.routeID)).sorted().map {
-                    BTRoute(id: $0, name: $0, colorHex: "8B1F41", textColorHex: "FFFFFF", scheduleURL: nil)
-                }
+                let cachedRoutes =
+                    cache.routes
+                    ?? Set(cache.patterns.values.map(\.routeID)).sorted().map {
+                        BTRoute(id: $0, name: $0, colorHex: "8B1F41", textColorHex: "FFFFFF", scheduleURL: nil)
+                    }
                 apply(cache, routes: cachedRoutes, saved: true)
             } else if routes.isEmpty {
                 lastError = error.localizedDescription
@@ -290,7 +296,8 @@ final class TransitStore {
     /// trips than the list screens (busy stops serve many routes).
     func loadDepartures(for stopCode: String, force: Bool = false, count: Int = 6) async {
         if !force, let fetched = departureFetchedAt[stopCode], fetched.date.timeIntervalSinceNow > -30,
-           fetched.count >= count {
+            fetched.count >= count
+        {
             return
         }
         let requested = max(count, 6)
@@ -327,7 +334,8 @@ final class TransitStore {
     /// Within 80 m of any route. Checked at most every 15 s or 150 m.
     private func isNearRoute(_ coordinate: CLLocationCoordinate2D) -> Bool {
         if let check = nearRouteCheck, check.date.timeIntervalSinceNow > -15,
-           Geo.distance(check.coordinate, coordinate) < 150 {
+            Geo.distance(check.coordinate, coordinate) < 150
+        {
             return check.isNear
         }
         let isNear = patterns.values.contains { $0.distance(to: coordinate) <= 80 }
@@ -358,7 +366,7 @@ final class TransitStore {
     func debugStartRide(near location: CLLocation?) async {
         await refreshBuses()
         guard let location,
-              let bus = buses.min(by: { Geo.distance($0.coordinate, location.coordinate) < Geo.distance($1.coordinate, location.coordinate) })
+            let bus = buses.min(by: { Geo.distance($0.coordinate, location.coordinate) < Geo.distance($1.coordinate, location.coordinate) })
         else { return }
         let ride = BusRide(busID: bus.id, routeID: bus.routeID, patternName: bus.patternName, startedAt: .now, lastMatchedAt: .now)
         detector.start(ride, report: bus.updatedAt)
@@ -377,8 +385,9 @@ final class TransitStore {
     /// Sets the get-off reminder for `stop`, using the stop before it on the route (or the ride).
     func remindToGetOff(at stop: BTStop, routeID: String?) async {
         let route = routeID ?? currentRide?.routeID
-        await reminders.setGetOff(at: stop, previousStop: previousStop(before: stop.id, routeID: route),
-                                  routeID: route, from: lastFix)
+        await reminders.setGetOff(
+            at: stop, previousStop: previousStop(before: stop.id, routeID: route),
+            routeID: route, from: lastFix)
     }
 
     /// Re-checks departure reminders against fresh predictions and the current walk to the stop.
@@ -394,7 +403,8 @@ final class TransitStore {
             let match = (departures[reminder.stopID] ?? [])
                 .filter { $0.routeID == reminder.routeID && $0.patternName == reminder.patternName }
                 .min { abs($0.time.timeIntervalSince(reminder.departure)) < abs($1.time.timeIntervalSince(reminder.departure)) }
-            let time = match.flatMap { abs($0.time.timeIntervalSince(reminder.departure)) < 15 * 60 ? $0.time : nil }
+            let time =
+                match.flatMap { abs($0.time.timeIntervalSince(reminder.departure)) < 15 * 60 ? $0.time : nil }
                 ?? reminder.departure
             let walk = await Directions.walkingTime(from: lastFix, to: stop.coordinate) ?? reminder.walkTime
             reminders.update(reminder.id, departure: time, walkTime: walk)

@@ -53,9 +53,11 @@ struct BusRideDetector {
     /// Speed (m/s) and course (degrees) around `date`. CoreLocation's own values when it has them;
     /// otherwise derived from neighboring fixes (the simulator's `location set` leaves both unset).
     func motion(at date: Date) -> (speed: Double, course: Double?)? {
-        guard let nearest = fixes.min(by: {
-            abs($0.timestamp.timeIntervalSince(date)) < abs($1.timestamp.timeIntervalSince(date))
-        }), abs(nearest.timestamp.timeIntervalSince(date)) <= 20 else { return nil }
+        guard
+            let nearest = fixes.min(by: {
+                abs($0.timestamp.timeIntervalSince(date)) < abs($1.timestamp.timeIntervalSince(date))
+            }), abs(nearest.timestamp.timeIntervalSince(date)) <= 20
+        else { return nil }
 
         var derived: (speed: Double, course: Double?)?
         let window = fixes.filter { abs($0.timestamp.timeIntervalSince(date)) <= 10 }
@@ -94,7 +96,8 @@ struct BusRideDetector {
             return first.timestamp.timeIntervalSince(date) <= 3 ? first.coordinate : nil
         }
         guard let index = fixes.firstIndex(where: { $0.timestamp >= date }), index > 0 else { return nil }
-        let a = fixes[index - 1], b = fixes[index]
+        let a = fixes[index - 1]
+        let b = fixes[index]
         let span = b.timestamp.timeIntervalSince(a.timestamp)
         guard span > 0 else { return b.coordinate }
         if span > 30 {
@@ -128,7 +131,8 @@ struct BusRideDetector {
             let existing = streaks[bus.id]
             let user = motion(at: bus.updatedAt)
             if let heading = bus.heading, !bus.isAtStop, (bus.speed ?? 0) > 0,
-               let course = user?.course, (user?.speed ?? 0) >= 2.5 {
+                let course = user?.course, (user?.speed ?? 0) >= 2.5
+            {
                 guard Geo.headingDifference(heading, course) <= 45 else { continue }
             } else if existing == nil {
                 // Nothing to compare direction with (bus at a stop): only extend an existing streak.
@@ -147,12 +151,14 @@ struct BusRideDetector {
         }
         streaks = updated
 
-        let winner = streaks
+        let winner =
+            streaks
             .filter { $0.value.count >= Self.requiredMatches }
             .min { $0.value.totalDistance / Double($0.value.count) < $1.value.totalDistance / Double($1.value.count) }
         guard let winner, let bus = buses.first(where: { $0.id == winner.key }) else { return nil }
-        let ride = BusRide(busID: bus.id, routeID: bus.routeID, patternName: bus.patternName,
-                           startedAt: now, lastMatchedAt: now)
+        let ride = BusRide(
+            busID: bus.id, routeID: bus.routeID, patternName: bus.patternName,
+            startedAt: now, lastMatchedAt: now)
         start(ride, report: bus.updatedAt)
         return .started(ride)
     }

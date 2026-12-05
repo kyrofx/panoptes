@@ -56,7 +56,10 @@ nonisolated struct HistoryAnalysis: Sendable {
             var bestDistance = clusterRadius
             for (i, place) in places.enumerated() {
                 let d = Haversine.distance(place.latitude, place.longitude, stay.latitude, stay.longitude)
-                if d <= bestDistance { best = i; bestDistance = d }
+                if d <= bestDistance {
+                    best = i
+                    bestDistance = d
+                }
             }
             if let best {
                 var place = places[best]
@@ -74,11 +77,12 @@ nonisolated struct HistoryAnalysis: Sendable {
                 stay.placeID = best
             } else {
                 stay.placeID = places.count
-                places.append(PlaceCluster(
-                    id: places.count, latitude: stay.latitude, longitude: stay.longitude, visits: 1,
-                    totalTime: stay.duration, firstVisit: stay.start, lastVisit: stay.end,
-                    overnightShare: stay.duration > 0 ? overnight / stay.duration : 0
-                ))
+                places.append(
+                    PlaceCluster(
+                        id: places.count, latitude: stay.latitude, longitude: stay.longitude, visits: 1,
+                        totalTime: stay.duration, firstVisit: stay.start, lastVisit: stay.end,
+                        overnightShare: stay.duration > 0 ? overnight / stay.duration : 0
+                    ))
                 weights.append(1)
             }
             entries[index] = .stay(stay)
@@ -93,8 +97,9 @@ nonisolated struct HistoryAnalysis: Sendable {
         while day < stay.end {
             // Calendar math, so the night is still 10 PM to 6 AM on daylight-saving days.
             guard let next = calendar.date(byAdding: .day, value: 1, to: day),
-                  let nightStart = calendar.date(bySettingHour: 22, minute: 0, second: 0, of: day),
-                  let nightEnd = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: next) else { break }
+                let nightStart = calendar.date(bySettingHour: 22, minute: 0, second: 0, of: day),
+                let nightEnd = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: next)
+            else { break }
             let overlap = min(stay.end, nightEnd).timeIntervalSince(max(stay.start, nightStart))
             if overlap > 0 { total += overlap }
             day = next
@@ -133,7 +138,8 @@ final class InsightsStore {
         if let inflight, inflightFingerprint == current { return await inflight.value }
 
         isLoading = true
-        let previous = analysis, previousFingerprint = fingerprint
+        let previous = analysis
+        let previousFingerprint = fingerprint
         let task = Task { () -> HistoryAnalysis in
             // Only newer samples were added: fetch those and re-segment (segmenting is cheap).
             if let previous, let old = previousFingerprint, let newest = old.newest, current.count > old.count {

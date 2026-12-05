@@ -57,7 +57,10 @@ nonisolated struct PlaceRef: Sendable, Hashable {
     static func match(_ places: [PlaceRef], _ latitude: Double, _ longitude: Double, slack: Double = 0) -> PlaceRef? {
         places
             .filter { $0.contains(latitude, longitude, slack: slack) }
-            .min { Haversine.distance($0.latitude, $0.longitude, latitude, longitude) < Haversine.distance($1.latitude, $1.longitude, latitude, longitude) }
+            .min {
+                Haversine.distance($0.latitude, $0.longitude, latitude, longitude)
+                    < Haversine.distance($1.latitude, $1.longitude, latitude, longitude)
+            }
     }
 }
 

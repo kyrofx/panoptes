@@ -59,7 +59,8 @@ nonisolated final class PTTChannel: NSObject, PTChannelManagerDelegate, PTChanne
     }
 
     func setActiveSpeaker(_ name: String?) {
-        manager?.setActiveRemoteParticipant(name.map { PTParticipant(name: $0, image: nil) }, channelUUID: Self.channelUUID, completionHandler: nil)
+        manager?.setActiveRemoteParticipant(
+            name.map { PTParticipant(name: $0, image: nil) }, channelUUID: Self.channelUUID, completionHandler: nil)
     }
 
     // MARK: PTChannelManagerDelegate
@@ -72,11 +73,15 @@ nonisolated final class PTTChannel: NSObject, PTChannelManagerDelegate, PTChanne
         onEvent(.left)
     }
 
-    func channelManager(_ channelManager: PTChannelManager, channelUUID: UUID, didBeginTransmittingFrom source: PTChannelTransmitRequestSource) {
+    func channelManager(
+        _ channelManager: PTChannelManager, channelUUID: UUID, didBeginTransmittingFrom source: PTChannelTransmitRequestSource
+    ) {
         onEvent(.beginTransmitting)
     }
 
-    func channelManager(_ channelManager: PTChannelManager, channelUUID: UUID, didEndTransmittingFrom source: PTChannelTransmitRequestSource) {
+    func channelManager(
+        _ channelManager: PTChannelManager, channelUUID: UUID, didEndTransmittingFrom source: PTChannelTransmitRequestSource
+    ) {
         onEvent(.endTransmitting)
     }
 

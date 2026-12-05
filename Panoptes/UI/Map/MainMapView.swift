@@ -63,14 +63,17 @@ struct MainMapView: View {
             CampusMapContent(campus: model.campus)
 
             // Route Options / Catch the Bus preview, the parked car, and the bus you're riding.
-            TransitMapContent(preview: map.routePreview, parkedCar: transit.parking.car,
-                              rideBus: map.showsBuses ? nil : transit.rideBus, routes: transit.routes)
+            TransitMapContent(
+                preview: map.routePreview, parkedCar: transit.parking.car,
+                rideBus: map.showsBuses ? nil : transit.rideBus, routes: transit.routes)
 
             if let circles = model.circles {
                 ForEach(circles.visibleMembers) { member in
                     if let report = circles.locations[member.id] {
-                        MemberLocationContent(member: member, report: report,
-                                              isFocused: map.focusedMemberID == member.id) {
+                        MemberLocationContent(
+                            member: member, report: report,
+                            isFocused: map.focusedMemberID == member.id
+                        ) {
                             map.selectedTab = .people
                             map.focusedMemberID = member.id
                         }
@@ -102,9 +105,11 @@ struct MainMapView: View {
                 }
                 ForEach(Array(comms.incomingETAs.values)) { eta in
                     if comms.eta(from: eta.userId) != nil {
-                        Marker("\(circles.name(of: eta.userId)) · \(eta.expectedArrival.formatted(date: .omitted, time: .shortened))",
-                               systemImage: "flag.checkered", coordinate: eta.coordinate)
-                            .tint(.teal)
+                        Marker(
+                            "\(circles.name(of: eta.userId)) · \(eta.expectedArrival.formatted(date: .omitted, time: .shortened))",
+                            systemImage: "flag.checkered", coordinate: eta.coordinate
+                        )
+                        .tint(.teal)
                     }
                 }
             }
@@ -119,11 +124,17 @@ struct MainMapView: View {
                 }
             }
         }
-        .mapStyle(map.isSatellite
-                  ? .hybrid(elevation: .realistic, showsTraffic: map.showsTraffic)
-                  : .standard(elevation: .realistic, pointsOfInterest: .excludingAll, showsTraffic: map.showsTraffic))
+        .mapStyle(
+            map.isSatellite
+                ? .hybrid(elevation: .realistic, showsTraffic: map.showsTraffic)
+                : .standard(elevation: .realistic, pointsOfInterest: .excludingAll, showsTraffic: map.showsTraffic)
+        )
         .mapControlVisibility(.hidden)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { mapSize = $0 }
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: {
+            mapSize = $0
+        }
         .onMapCameraChange(frequency: .continuous) { model.weather.mapMoving() }
         .onMapCameraChange(frequency: .onEnd) { context in
             lastRegion = context.region

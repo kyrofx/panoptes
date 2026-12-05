@@ -93,19 +93,20 @@ nonisolated enum HistoryExporter {
     static func gpx(_ export: HistoryExport) -> String {
         let points = export.points
         var out = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <gpx version="1.1" creator="KyroNET Panoptes" xmlns="http://www.topografix.com/GPX/1/1" \
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" \
-        xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
-          <metadata>
-            <name>\(xml(export.filename))</name>
-            <time>\(time(.now))</time>
+            <?xml version="1.0" encoding="UTF-8"?>
+            <gpx version="1.1" creator="KyroNET Panoptes" xmlns="http://www.topografix.com/GPX/1/1" \
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" \
+            xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+              <metadata>
+                <name>\(xml(export.filename))</name>
+                <time>\(time(.now))</time>
 
-        """
+            """
         out.reserveCapacity(points.count * 110 + 1024)
         if let bounds = bounds(points) {
-            out += String(format: "    <bounds minlat=\"%.7f\" minlon=\"%.7f\" maxlat=\"%.7f\" maxlon=\"%.7f\"/>\n",
-                          bounds.minLat, bounds.minLon, bounds.maxLat, bounds.maxLon)
+            out += String(
+                format: "    <bounds minlat=\"%.7f\" minlon=\"%.7f\" maxlat=\"%.7f\" maxlon=\"%.7f\"/>\n",
+                bounds.minLat, bounds.minLon, bounds.maxLat, bounds.maxLon)
         }
         out += "  </metadata>\n"
         // Visits as waypoints (wpt comes before trk in the schema).
@@ -135,14 +136,14 @@ nonisolated enum HistoryExporter {
     static func kml(_ export: HistoryExport) -> String {
         let points = export.points
         var out = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <kml xmlns="http://www.opengis.net/kml/2.2">
-          <Document>
-            <name>\(xml(export.filename))</name>
-            <Style id="track"><LineStyle><color>ff0045ff</color><width>4</width></LineStyle></Style>
-            <Style id="visit"><IconStyle><color>ff0045ff</color></IconStyle></Style>
+            <?xml version="1.0" encoding="UTF-8"?>
+            <kml xmlns="http://www.opengis.net/kml/2.2">
+              <Document>
+                <name>\(xml(export.filename))</name>
+                <Style id="track"><LineStyle><color>ff0045ff</color><width>4</width></LineStyle></Style>
+                <Style id="visit"><IconStyle><color>ff0045ff</color></IconStyle></Style>
 
-        """
+            """
         out.reserveCapacity(points.count * 40 + 1024)
         let lines = segments(points).filter { $0.count >= 2 }
         if let first = points.first, let last = points.last, !lines.isEmpty {
@@ -212,11 +213,12 @@ nonisolated enum HistoryExporter {
         if points.count >= 2, let first = points.first, let last = points.last {
             let coordinates = points.map { String(format: "[%.6f,%.6f]", $0.longitude, $0.latitude) }.joined(separator: ",")
             let times = points.map { "\"\(time($0.timestamp))\"" }.joined(separator: ",")
-            features.append("""
-            {"type":"Feature","geometry":{"type":"LineString","coordinates":[\(coordinates)]},\
-            "properties":{"name":"Panoptes History","start":"\(time(first.timestamp))","end":"\(time(last.timestamp))",\
-            "pointCount":\(points.count),"coordTimes":[\(times)]}}
-            """)
+            features.append(
+                """
+                {"type":"Feature","geometry":{"type":"LineString","coordinates":[\(coordinates)]},\
+                "properties":{"name":"Panoptes History","start":"\(time(first.timestamp))","end":"\(time(last.timestamp))",\
+                "pointCount":\(points.count),"coordTimes":[\(times)]}}
+                """)
         }
         for p in points {
             var geometry = String(format: "[%.6f,%.6f", p.longitude, p.latitude)
@@ -232,7 +234,8 @@ nonisolated enum HistoryExporter {
                 "\"activity\":\"\(p.activity.rawValue)\"",
                 "\"batteryLevel\":\(json(p.batteryLevel, "%.2f"))",
             ].joined(separator: ",")
-            features.append("{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":\(geometry)},\"properties\":{\(properties)}}")
+            features.append(
+                "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":\(geometry)},\"properties\":{\(properties)}}")
         }
         return "{\"type\":\"FeatureCollection\",\"features\":[\n" + features.joined(separator: ",\n") + "\n]}\n"
     }

@@ -33,8 +33,10 @@ struct SendLocationSheet: View {
                     .listRowInsets(.init())
 
                     NavigationLink {
-                        PlacePickerView(title: isMeetingPoint ? "Meeting Point" : "Location",
-                                        includeMyLocation: true, suggestions: midpointSuggestions) { picked in
+                        PlacePickerView(
+                            title: isMeetingPoint ? "Meeting Point" : "Location",
+                            includeMyLocation: true, suggestions: midpointSuggestions
+                        ) { picked in
                             select(picked)
                         }
                     } label: {
@@ -103,8 +105,9 @@ struct SendLocationSheet: View {
         isSending = true
         defer { isSending = false }
         do {
-            try await comms.ping(recipient, coordinate: place.coordinate,
-                                 label: place.name == "My Location" ? nil : place.name, message: message)
+            try await comms.ping(
+                recipient, coordinate: place.coordinate,
+                label: place.name == "My Location" ? nil : place.name, message: message)
             dismiss()
         } catch {
             self.error = error.localizedDescription
@@ -163,7 +166,9 @@ struct ShareETASheet: View {
                         if isEstimating {
                             ProgressView()
                         } else if let travelTime {
-                            Text("\(Date.now.addingTimeInterval(travelTime).formatted(date: .omitted, time: .shortened)) · \(travelTime.travelTimeText)")
+                            Text(
+                                "\(Date.now.addingTimeInterval(travelTime).formatted(date: .omitted, time: .shortened)) · \(travelTime.travelTimeText)"
+                            )
                         } else {
                             Text(destination == nil ? "–" : "Unavailable").foregroundStyle(.secondary)
                         }
@@ -201,7 +206,10 @@ struct ShareETASheet: View {
     }
 
     private func estimate() async {
-        guard let destination else { travelTime = nil; return }
+        guard let destination else {
+            travelTime = nil
+            return
+        }
         isEstimating = true
         defer { isEstimating = false }
         travelTime = await CommsStore.travelTime(from: location.location, to: destination.coordinate, mode: mode)
@@ -212,8 +220,9 @@ struct ShareETASheet: View {
         isSharing = true
         defer { isSharing = false }
         do {
-            try await comms.shareETA(to: recipient, destination: destination.coordinate, name: destination.name,
-                                     mode: mode, expectedArrival: .now.addingTimeInterval(travelTime))
+            try await comms.shareETA(
+                to: recipient, destination: destination.coordinate, name: destination.name,
+                mode: mode, expectedArrival: .now.addingTimeInterval(travelTime))
             dismiss()
         } catch {
             self.error = error.localizedDescription

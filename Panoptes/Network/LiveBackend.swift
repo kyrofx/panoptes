@@ -168,15 +168,16 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
             switch type {
             case "location":
                 guard let wire = payload(WireFromUser.self),
-                      let opened = await open(wire.sealed, LocationReport.self, .location, from: wire.userId), opened.isFresh
+                    let opened = await open(wire.sealed, LocationReport.self, .location, from: wire.userId), opened.isFresh
                 else { return nil }
                 return .location(MemberLocation(userId: wire.userId, location: opened.value))
             case "place_event":
                 guard let wire = payload(WireFromUser.self),
-                      let opened = await open(wire.sealed, PlaceEventReport.self, .placeEvent, from: wire.userId), opened.isFresh
+                    let opened = await open(wire.sealed, PlaceEventReport.self, .placeEvent, from: wire.userId), opened.isFresh
                 else { return nil }
                 let event = opened.value
-                return .placeEvent(PlaceEvent(userId: wire.userId, placeName: event.placeName, kind: event.kind, timestamp: event.timestamp))
+                return .placeEvent(
+                    PlaceEvent(userId: wire.userId, placeName: event.placeName, kind: event.kind, timestamp: event.timestamp))
             case "circle_updated":
                 guard let circle = payload(SharingCircle.self) else { return nil }
                 let before = Set(circleCache[circle.id]?.members.map(\.id) ?? [])
@@ -189,21 +190,25 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
                 return .circleRemoved(id: removed.id)
             case "ping":
                 guard let wire = payload(WirePing.self),
-                      let opened = await open(wire.sealed, PingContent.self, .ping, from: wire.fromUserId), opened.isFresh
+                    let opened = await open(wire.sealed, PingContent.self, .ping, from: wire.fromUserId), opened.isFresh
                 else { return nil }
                 let ping = opened.value
-                return .ping(Ping(id: wire.id, fromUserId: wire.fromUserId, latitude: ping.latitude, longitude: ping.longitude,
-                                  label: ping.label, message: ping.message, timestamp: wire.timestamp))
+                return .ping(
+                    Ping(
+                        id: wire.id, fromUserId: wire.fromUserId, latitude: ping.latitude, longitude: ping.longitude,
+                        label: ping.label, message: ping.message, timestamp: wire.timestamp))
             case "request":
                 return payload(UserRequest.self).map(ServerEvent.request)
             case "eta":
                 guard let wire = payload(WireETA.self),
-                      let opened = await open(wire.sealed, DestinationContent.self, .eta, from: wire.userId), opened.isFresh
+                    let opened = await open(wire.sealed, DestinationContent.self, .eta, from: wire.userId), opened.isFresh
                 else { return nil }
                 let eta = opened.value
-                return .etaShare(ETAShare(id: wire.id, userId: wire.userId, destinationName: eta.destinationName,
-                                          latitude: eta.latitude, longitude: eta.longitude,
-                                          expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: wire.updatedAt))
+                return .etaShare(
+                    ETAShare(
+                        id: wire.id, userId: wire.userId, destinationName: eta.destinationName,
+                        latitude: eta.latitude, longitude: eta.longitude,
+                        expectedArrival: eta.expectedArrival, mode: eta.mode, updatedAt: wire.updatedAt))
             case "eta_ended":
                 return payload(Removed.self).map { .etaEnded(id: $0.id) }
             case "safety_alert":
@@ -214,7 +219,7 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
                 return .trip(trip)
             case "nearby_token":
                 guard let wire = payload(WireNearby.self),
-                      let opened = await open(wire.sealed, NearbyContent.self, .nearbyToken, from: wire.fromUserId), opened.isFresh
+                    let opened = await open(wire.sealed, NearbyContent.self, .nearbyToken, from: wire.fromUserId), opened.isFresh
                 else { return nil }
                 return .nearbyToken(NearbyToken(fromUserId: wire.fromUserId, token: opened.value.token))
             case "talk_start":
@@ -232,8 +237,10 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
                 return nil
             case "key_request":
                 if let request = payload(KeyRequest.self),
-                   await crypto.handleKeyRequest(requesterUserId: request.requesterUserId,
-                                                 requesterKeyId: request.requesterKeyId, epochId: request.epochId) {
+                    await crypto.handleKeyRequest(
+                        requesterUserId: request.requesterUserId,
+                        requesterKeyId: request.requesterKeyId, epochId: request.epochId)
+                {
                     resendLatestLocation()
                 }
                 return nil
@@ -265,8 +272,10 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
             if let sealed = device.sealedLocation, let meID {
                 location = await open(sealed, LocationReport.self, .location, from: meID)?.value
             }
-            devices.append(UserDevice(id: device.id, name: device.name, model: device.model,
-                                      lastSeen: device.lastSeen, location: location))
+            devices.append(
+                UserDevice(
+                    id: device.id, name: device.name, model: device.model,
+                    lastSeen: device.lastSeen, location: location))
         }
         return devices
     }
@@ -288,15 +297,18 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
     }
 
     func shareETA(_ eta: ETAShareRequest) async throws -> ETAShare {
-        let content = DestinationContent(destinationName: eta.destinationName, latitude: eta.latitude, longitude: eta.longitude,
-                                         expectedArrival: eta.expectedArrival, mode: eta.mode)
+        let content = DestinationContent(
+            destinationName: eta.destinationName, latitude: eta.latitude, longitude: eta.longitude,
+            expectedArrival: eta.expectedArrival, mode: eta.mode)
         let message = try await crypto.seal(content, kind: .eta, to: try await users(for: eta.to))
-        let created: Created = try await request("POST", "etas",
-                                                 body: RecipientBody(to: eta.to, audience: message.audience, sealed: message.sealed))
+        let created: Created = try await request(
+            "POST", "etas",
+            body: RecipientBody(to: eta.to, audience: message.audience, sealed: message.sealed))
         etaCache[created.id] = (eta.to, content)
-        return ETAShare(id: created.id, userId: meID ?? "", destinationName: eta.destinationName, latitude: eta.latitude,
-                        longitude: eta.longitude, expectedArrival: eta.expectedArrival, mode: eta.mode,
-                        updatedAt: created.updatedAt ?? .now)
+        return ETAShare(
+            id: created.id, userId: meID ?? "", destinationName: eta.destinationName, latitude: eta.latitude,
+            longitude: eta.longitude, expectedArrival: eta.expectedArrival, mode: eta.mode,
+            updatedAt: created.updatedAt ?? .now)
     }
 
     func updateETA(id: String, expectedArrival: Date) async throws {
@@ -330,14 +342,17 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
         let recipients = try await contacts(request.contacts)
         sosContacts = recipients
         crypto.clearUndeliverable()
-        let content = SOSContent(latitude: request.latitude, longitude: request.longitude,
-                                 horizontalAccuracy: request.horizontalAccuracy, timestamp: request.timestamp,
-                                 emergencyInfo: request.emergencyInfo)
+        let content = SOSContent(
+            latitude: request.latitude, longitude: request.longitude,
+            horizontalAccuracy: request.horizontalAccuracy, timestamp: request.timestamp,
+            emergencyInfo: request.emergencyInfo)
         // The alert goes out even if nobody can receive the details; who missed them is shown.
         let message = await sealForSafety(content, .sos, to: recipients)
-        let response: IDResponse = try await self.request("POST", "sos", body: SafetyBody(
-            contacts: request.contacts, audience: message?.audience ?? Array(recipients), sealed: message?.sealed
-        ))
+        let response: IDResponse = try await self.request(
+            "POST", "sos",
+            body: SafetyBody(
+                contacts: request.contacts, audience: message?.audience ?? Array(recipients), sealed: message?.sealed
+            ))
         resendLatestLocation()
         return response.id
     }
@@ -358,17 +373,21 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
 
     func startTrip(_ request: TripRequest) async throws -> Trip {
         let recipients = try await contacts(request.watchers)
-        let content = DestinationContent(destinationName: request.destinationName, latitude: request.latitude,
-                                         longitude: request.longitude, expectedArrival: request.expectedArrival, mode: request.mode)
+        let content = DestinationContent(
+            destinationName: request.destinationName, latitude: request.latitude,
+            longitude: request.longitude, expectedArrival: request.expectedArrival, mode: request.mode)
         let message = await sealForSafety(content, .trip, to: recipients)
-        let wire: WireTrip = try await self.request("POST", "trips", body: TripBody(
-            expectedArrival: request.expectedArrival, watchers: request.watchers,
-            audience: message?.audience ?? Array(recipients), sealed: message?.sealed
-        ))
+        let wire: WireTrip = try await self.request(
+            "POST", "trips",
+            body: TripBody(
+                expectedArrival: request.expectedArrival, watchers: request.watchers,
+                audience: message?.audience ?? Array(recipients), sealed: message?.sealed
+            ))
         tripWatchers[wire.id] = recipients
-        return Trip(id: wire.id, userId: wire.userId, destinationName: request.destinationName, latitude: request.latitude,
-                    longitude: request.longitude, expectedArrival: wire.expectedArrival, mode: request.mode,
-                    watchers: wire.watchers, status: wire.status, startedAt: wire.startedAt)
+        return Trip(
+            id: wire.id, userId: wire.userId, destinationName: request.destinationName, latitude: request.latitude,
+            longitude: request.longitude, expectedArrival: wire.expectedArrival, mode: request.mode,
+            watchers: wire.watchers, status: wire.status, startedAt: wire.startedAt)
     }
 
     func updateTrip(id: String, expectedArrival: Date) async throws {
@@ -379,18 +398,22 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
         let recipients: Set<String>
         if let watchers = tripWatchers[id] { recipients = watchers } else { recipients = try await contacts(safetyContacts) }
         let message = await sealForSafety(event, .tripEvent, to: recipients)
-        try await send("POST", "trips/\(id)/events", body: KindBody(
-            kind: event.kind.rawValue, audience: message?.audience ?? Array(recipients), sealed: message?.sealed
-        ))
+        try await send(
+            "POST", "trips/\(id)/events",
+            body: KindBody(
+                kind: event.kind.rawValue, audience: message?.audience ?? Array(recipients), sealed: message?.sealed
+            ))
         if event.kind == .arrived || event.kind == .ended { tripWatchers[id] = nil }
     }
 
     func sendAlert(_ alert: AlertReport) async throws {
         let recipients = try await contacts(safetyContacts)
         let message = await sealForSafety(alert, .alert, to: recipients)
-        try await send("POST", "alerts", body: KindBody(
-            kind: alert.kind.rawValue, audience: message?.audience ?? Array(recipients), sealed: message?.sealed
-        ))
+        try await send(
+            "POST", "alerts",
+            body: KindBody(
+                kind: alert.kind.rawValue, audience: message?.audience ?? Array(recipients), sealed: message?.sealed
+            ))
     }
 
     func accessLog() async throws -> [AccessLogEntry] {
@@ -417,9 +440,10 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
     }
 
     private func safetyAlert(from wire: WireSafetyAlert) async -> SafetyAlert? {
-        var alert = SafetyAlert(id: wire.id, kind: wire.kind, userId: wire.userId, latitude: nil, longitude: nil,
-                                batteryLevel: nil, emergencyInfo: nil, refId: wire.refId, destinationName: nil,
-                                timestamp: wire.timestamp)
+        var alert = SafetyAlert(
+            id: wire.id, kind: wire.kind, userId: wire.userId, latitude: nil, longitude: nil,
+            batteryLevel: nil, emergencyInfo: nil, refId: wire.refId, destinationName: nil,
+            timestamp: wire.timestamp)
         guard let sealed = wire.sealed else { return alert }
         // Details that fail to open are dropped, but the alert itself is always delivered.
         switch sealed.kind {
@@ -451,11 +475,13 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
 
     private func trip(from wire: WireTrip, freshOnly: Bool) async -> Trip? {
         guard let opened = await open(wire.sealed, DestinationContent.self, .trip, from: wire.userId),
-              !freshOnly || opened.isFresh else { return nil }
+            !freshOnly || opened.isFresh
+        else { return nil }
         let content = opened.value
-        return Trip(id: wire.id, userId: wire.userId, destinationName: content.destinationName, latitude: content.latitude,
-                    longitude: content.longitude, expectedArrival: wire.expectedArrival, mode: content.mode,
-                    watchers: wire.watchers, status: wire.status, startedAt: wire.startedAt)
+        return Trip(
+            id: wire.id, userId: wire.userId, destinationName: content.destinationName, latitude: content.latitude,
+            longitude: content.longitude, expectedArrival: wire.expectedArrival, mode: content.mode,
+            watchers: wire.watchers, status: wire.status, startedAt: wire.startedAt)
     }
 
     // MARK: Sharing links
@@ -466,8 +492,9 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
         linkKeys[share.id] = LinkKey(key: key, code: share.url.lastPathComponent, expiresAt: share.expiresAt)
         saveLinkKeys()
         if let lastReport { await uploadToLinks(lastReport) }
-        return TemporaryShare(id: share.id, url: LinkCipher.url(share.url, key: key),
-                              createdAt: share.createdAt, expiresAt: share.expiresAt)
+        return TemporaryShare(
+            id: share.id, url: LinkCipher.url(share.url, key: key),
+            createdAt: share.createdAt, expiresAt: share.expiresAt)
     }
 
     func temporaryShares() async throws -> [TemporaryShare] {
@@ -477,8 +504,9 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
         // A link made on another device has no key here; it's shown without one.
         return shares.map { share in
             guard let link = linkKeys[share.id] else { return share }
-            return TemporaryShare(id: share.id, url: LinkCipher.url(share.url, key: link.key),
-                                  createdAt: share.createdAt, expiresAt: share.expiresAt)
+            return TemporaryShare(
+                id: share.id, url: LinkCipher.url(share.url, key: link.key),
+                createdAt: share.createdAt, expiresAt: share.expiresAt)
         }
     }
 
@@ -491,9 +519,10 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
     private func uploadToLinks(_ location: LocationReport) async {
         let active = linkKeys.filter { $0.value.expiresAt > .now }
         guard !active.isEmpty else { return }
-        let content = ShareLocationContent(name: auth.user?.displayName ?? "Panoptes", latitude: location.latitude,
-                                           longitude: location.longitude, horizontalAccuracy: location.horizontalAccuracy,
-                                           timestamp: location.timestamp)
+        let content = ShareLocationContent(
+            name: auth.user?.displayName ?? "Panoptes", latitude: location.latitude,
+            longitude: location.longitude, horizontalAccuracy: location.horizontalAccuracy,
+            timestamp: location.timestamp)
         guard let plaintext = try? JSON.encoder.encode(content) else { return }
         for (id, link) in active {
             guard let box = try? LinkCipher.seal(plaintext, key: link.key, linkCode: link.code) else { continue }
@@ -532,18 +561,24 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
             } else {
                 recipients = (try? await self.users(for: Recipient(circleId: start.circleId))) ?? []
             }
-            guard let message = try? await self.crypto.seal(TalkStartContent(sampleRate: start.sampleRate, sessionKey: key),
-                                                            kind: .talkStart, to: recipients) else { return }
-            self.socket?.send(type: "talk_start", data: TalkStartBody(
-                sessionId: start.sessionId, circleId: start.circleId, toUserIds: start.toUserIds,
-                audience: message.audience, sealed: message.sealed
-            ))
+            guard
+                let message = try? await self.crypto.seal(
+                    TalkStartContent(sampleRate: start.sampleRate, sessionKey: key),
+                    kind: .talkStart, to: recipients)
+            else { return }
+            self.socket?.send(
+                type: "talk_start",
+                data: TalkStartBody(
+                    sessionId: start.sessionId, circleId: start.circleId, toUserIds: start.toUserIds,
+                    audience: message.audience, sealed: message.sealed
+                ))
         }
     }
 
     func sendTalk(audio: TalkAudio) {
         guard let key = talkKeys[audio.sessionId],
-              let box = try? FrameCipher.seal(audio.pcm, key: key, sessionId: audio.sessionId, seq: audio.seq) else { return }
+            let box = try? FrameCipher.seal(audio.pcm, key: key, sessionId: audio.sessionId, seq: audio.seq)
+        else { return }
         let wire = WireTalkAudio(sessionId: audio.sessionId, seq: audio.seq, nonce: box.nonce, ciphertext: box.ciphertext)
         enqueueTalk { [weak self] in self?.socket?.send(type: "talk_audio", data: wire) }
     }
@@ -565,16 +600,20 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
 
     private func talkStart(from wire: WireTalkStart, freshOnly: Bool) async -> TalkStart? {
         guard let opened = await open(wire.sealed, TalkStartContent.self, .talkStart, from: wire.fromUserId),
-              !freshOnly || opened.isFresh, opened.value.sessionKey.count == 32 else { return nil }
+            !freshOnly || opened.isFresh, opened.value.sessionKey.count == 32
+        else { return nil }
         talkKeys[wire.sessionId] = opened.value.sessionKey
-        return TalkStart(sessionId: wire.sessionId, fromUserId: wire.fromUserId, circleId: wire.circleId,
-                         toUserIds: wire.toUserIds, sampleRate: opened.value.sampleRate)
+        return TalkStart(
+            sessionId: wire.sessionId, fromUserId: wire.fromUserId, circleId: wire.circleId,
+            toUserIds: wire.toUserIds, sampleRate: opened.value.sampleRate)
     }
 
     private func talkAudio(from wire: WireTalkAudio) -> TalkAudio? {
         guard let key = talkKeys[wire.sessionId],
-              let pcm = try? FrameCipher.open(SymmetricBox(nonce: wire.nonce, ciphertext: wire.ciphertext),
-                                              key: key, sessionId: wire.sessionId, seq: wire.seq) else { return nil }
+            let pcm = try? FrameCipher.open(
+                SymmetricBox(nonce: wire.nonce, ciphertext: wire.ciphertext),
+                key: key, sessionId: wire.sessionId, seq: wire.seq)
+        else { return nil }
         return TalkAudio(sessionId: wire.sessionId, seq: wire.seq, pcm: pcm)
     }
 
@@ -591,8 +630,10 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
 
     /// Opens a sealed value and checks it came from the user the server says it did.
     /// Failures are dropped: a message that doesn't verify is never shown.
-    private func open<T: Decodable & Sendable>(_ sealed: Sealed, _ type: T.Type, _ kind: SealedKind,
-                                               from userId: String) async -> Opened<T>? {
+    private func open<T: Decodable & Sendable>(
+        _ sealed: Sealed, _ type: T.Type, _ kind: SealedKind,
+        from userId: String
+    ) async -> Opened<T>? {
         do {
             let opened = try await crypto.open(sealed, as: type, kind: kind)
             guard opened.fromUserId == userId else { return nil }
@@ -661,8 +702,10 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
         return value
     }
 
-    private func perform<T: Decodable, B: Encodable>(_ method: String, _ path: String, query: [URLQueryItem] = [],
-                                                     body: B?, isRetry: Bool = false) async throws -> T? {
+    private func perform<T: Decodable, B: Encodable>(
+        _ method: String, _ path: String, query: [URLQueryItem] = [],
+        body: B?, isRetry: Bool = false
+    ) async throws -> T? {
         var url = baseURL.appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url)
@@ -695,15 +738,44 @@ final class LiveBackend: PanoptesBackend, KeyTransport {
 private nonisolated struct Payload<T: Decodable>: Decodable { let data: T }
 private nonisolated struct Removed: Decodable { let id: String }
 private nonisolated struct IDResponse: Decodable { let id: String }
-private nonisolated struct Created: Decodable { let id: String; let updatedAt: Date? }
+private nonisolated struct Created: Decodable {
+    let id: String
+    let updatedAt: Date?
+}
 
-private nonisolated struct LocationBody: Encodable { let deviceId: String; let audience: [String]; let sealed: Sealed }
-private nonisolated struct AudienceBody: Encodable { let audience: [String]; let sealed: Sealed }
-private nonisolated struct RecipientBody: Encodable { let to: Recipient; let audience: [String]; let sealed: Sealed }
-private nonisolated struct SafetyBody: Encodable { let contacts: [String]; let audience: [String]; let sealed: Sealed? }
-private nonisolated struct KindBody: Encodable { let kind: String; let audience: [String]; let sealed: Sealed? }
-private nonisolated struct NearbyBody: Encodable { let toUserId: String; let audience: [String]; let sealed: Sealed }
-private nonisolated struct GrantRequest: Encodable { let fromKeyId: Data; let epochId: Data }
+private nonisolated struct LocationBody: Encodable {
+    let deviceId: String
+    let audience: [String]
+    let sealed: Sealed
+}
+private nonisolated struct AudienceBody: Encodable {
+    let audience: [String]
+    let sealed: Sealed
+}
+private nonisolated struct RecipientBody: Encodable {
+    let to: Recipient
+    let audience: [String]
+    let sealed: Sealed
+}
+private nonisolated struct SafetyBody: Encodable {
+    let contacts: [String]
+    let audience: [String]
+    let sealed: Sealed?
+}
+private nonisolated struct KindBody: Encodable {
+    let kind: String
+    let audience: [String]
+    let sealed: Sealed?
+}
+private nonisolated struct NearbyBody: Encodable {
+    let toUserId: String
+    let audience: [String]
+    let sealed: Sealed
+}
+private nonisolated struct GrantRequest: Encodable {
+    let fromKeyId: Data
+    let epochId: Data
+}
 
 private nonisolated struct TripBody: Encodable {
     let expectedArrival: Date
@@ -720,9 +792,19 @@ private nonisolated struct TalkStartBody: Encodable {
     let sealed: Sealed
 }
 
-private nonisolated struct WireFromUser: Decodable { let userId: String; let sealed: Sealed }
-private nonisolated struct WireNearby: Decodable { let fromUserId: String; let sealed: Sealed }
-private nonisolated struct KeyRequest: Decodable { let requesterUserId: String; let requesterKeyId: Data; let epochId: Data }
+private nonisolated struct WireFromUser: Decodable {
+    let userId: String
+    let sealed: Sealed
+}
+private nonisolated struct WireNearby: Decodable {
+    let fromUserId: String
+    let sealed: Sealed
+}
+private nonisolated struct KeyRequest: Decodable {
+    let requesterUserId: String
+    let requesterKeyId: Data
+    let epochId: Data
+}
 private nonisolated struct KeysChanged: Decodable { let userId: String }
 
 private nonisolated struct WirePing: Decodable {
@@ -835,7 +917,8 @@ final class RealtimeSocket {
 
     func send<T: Encodable>(type: String, data: T) {
         guard let task, let payload = try? JSON.encoder.encode(Outgoing(type: type, data: data)),
-              let text = String(data: payload, encoding: .utf8) else { return }
+            let text = String(data: payload, encoding: .utf8)
+        else { return }
         task.send(.string(text)) { _ in }
     }
 
@@ -860,7 +943,10 @@ final class RealtimeSocket {
 
                 while !Task.isCancelled {
                     let message = try await task.receive()
-                    if !isConnected { setConnected(true); backoff = 1 }
+                    if !isConnected {
+                        setConnected(true)
+                        backoff = 1
+                    }
                     if case .string(let text) = message, let event = Self.decode(text) {
                         continuation?.yield(event)
                     }

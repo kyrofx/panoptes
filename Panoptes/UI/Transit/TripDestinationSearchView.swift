@@ -39,8 +39,14 @@ struct TripDestinationSearchView: View {
             if !savedPlaces.isEmpty {
                 Section("Places") {
                     ForEach(savedPlaces) { place in
-                        NavigationLink(value: TransitRoute.trip(.place(name: place.name, latitude: place.latitude, longitude: place.longitude))) {
-                            Label { Text(place.name) } icon: { IconTile(symbol: place.symbol, color: .accentColor) }
+                        NavigationLink(
+                            value: TransitRoute.trip(.place(name: place.name, latitude: place.latitude, longitude: place.longitude))
+                        ) {
+                            Label {
+                                Text(place.name)
+                            } icon: {
+                                IconTile(symbol: place.symbol, color: .accentColor)
+                            }
                         }
                     }
                 }
@@ -53,7 +59,11 @@ struct TripDestinationSearchView: View {
                         ForEach(stops) { stop in
                             NavigationLink(value: TransitRoute.trip(.stop(stop.id))) {
                                 HStack {
-                                    Label { Text(stop.name) } icon: { IconTile(symbol: "bus", color: .orange) }
+                                    Label {
+                                        Text(stop.name)
+                                    } icon: {
+                                        IconTile(symbol: "bus", color: .orange)
+                                    }
                                     Spacer()
                                     HStack(spacing: 3) {
                                         ForEach(stop.routeIDs.prefix(3), id: \.self) { id in
@@ -68,8 +78,12 @@ struct TripDestinationSearchView: View {
                 if !results.isEmpty {
                     Section("Maps") {
                         ForEach(results) { result in
-                            NavigationLink(value: TransitRoute.trip(.place(name: result.name, latitude: result.coordinate.latitude,
-                                                                           longitude: result.coordinate.longitude))) {
+                            NavigationLink(
+                                value: TransitRoute.trip(
+                                    .place(
+                                        name: result.name, latitude: result.coordinate.latitude,
+                                        longitude: result.coordinate.longitude))
+                            ) {
                                 Label {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(result.name)
@@ -85,9 +99,11 @@ struct TripDestinationSearchView: View {
                     }
                 }
             } else if people.isEmpty && savedPlaces.isEmpty {
-                ContentUnavailableView("Where To?", systemImage: "magnifyingglass",
-                                       description: Text("Search for a place, a bus stop or someone in your circle."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView(
+                    "Where To?", systemImage: "magnifyingglass",
+                    description: Text("Search for a place, a bus stop or someone in your circle.")
+                )
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.insetGrouped)
@@ -124,7 +140,7 @@ struct TripDestinationSearchView: View {
             results = []
             return
         }
-        try? await Task.sleep(for: .milliseconds(350))   // debounce typing
+        try? await Task.sleep(for: .milliseconds(350))  // debounce typing
         guard !Task.isCancelled else { return }
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = text

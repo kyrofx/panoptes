@@ -45,10 +45,11 @@ final class CommsStore {
 
     func ping(_ recipient: Recipient, coordinate: CLLocationCoordinate2D, label: String?, message: String?) async throws {
         let text = message?.trimmingCharacters(in: .whitespacesAndNewlines)
-        try await backend.sendPing(PingRequest(
-            to: recipient, latitude: coordinate.latitude, longitude: coordinate.longitude,
-            label: label, message: text?.isEmpty == false ? text : nil
-        ))
+        try await backend.sendPing(
+            PingRequest(
+                to: recipient, latitude: coordinate.latitude, longitude: coordinate.longitude,
+                label: label, message: text?.isEmpty == false ? text : nil
+            ))
         toast = "Location sent"
     }
 
@@ -63,13 +64,16 @@ final class CommsStore {
     }
 
     /// Starts sharing a live ETA. Replaces any ETA already being shared.
-    func shareETA(to recipient: Recipient, destination: CLLocationCoordinate2D, name: String,
-                  mode: TravelMode, expectedArrival: Date) async throws {
+    func shareETA(
+        to recipient: Recipient, destination: CLLocationCoordinate2D, name: String,
+        mode: TravelMode, expectedArrival: Date
+    ) async throws {
         if myETA != nil { await endETA() }
-        myETA = try await backend.shareETA(ETAShareRequest(
-            to: recipient, destinationName: name, latitude: destination.latitude,
-            longitude: destination.longitude, expectedArrival: expectedArrival, mode: mode
-        ))
+        myETA = try await backend.shareETA(
+            ETAShareRequest(
+                to: recipient, destinationName: name, latitude: destination.latitude,
+                longitude: destination.longitude, expectedArrival: expectedArrival, mode: mode
+            ))
         myETARecipient = recipient
         lastETACheck = location.location.map { (.now, $0) }
         toast = "Sharing your ETA"
@@ -87,13 +91,15 @@ final class CommsStore {
     static func travelTime(from origin: CLLocation?, to destination: CLLocationCoordinate2D, mode: TravelMode) async -> TimeInterval? {
         let request = MKDirections.Request()
         request.source = origin.map { MKMapItem(location: $0, address: nil) } ?? .forCurrentLocation()
-        request.destination = MKMapItem(location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
-        request.transportType = switch mode {
-        case .walking: .walking
-        case .driving: .automobile
-        case .cycling: .cycling
-        case .transit: .transit
-        }
+        request.destination = MKMapItem(
+            location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
+        request.transportType =
+            switch mode {
+            case .walking: .walking
+            case .driving: .automobile
+            case .cycling: .cycling
+            case .transit: .transit
+            }
         return try? await MKDirections(request: request).calculateETA().expectedTravelTime
     }
 
@@ -114,7 +120,8 @@ final class CommsStore {
         lastETACheck = (.now, fix)
         Task {
             guard let seconds = await Self.travelTime(from: fix, to: eta.coordinate, mode: eta.mode),
-                  let current = myETA, current.id == eta.id else { return }
+                let current = myETA, current.id == eta.id
+            else { return }
             let arrival = Date.now.addingTimeInterval(seconds)
             guard abs(arrival.timeIntervalSince(current.expectedArrival)) >= 60 else { return }
             myETA?.expectedArrival = arrival
@@ -168,33 +175,38 @@ final class CommsStore {
             if circles.isSharing(with: request.fromUserId) {
                 // They can already see me; send a fresh fix right away.
                 Task { await sendFreshLocation() }
-                NotificationService.post(title: "\(name) checked where you are",
-                                         body: "Your current location was sent.",
-                                         info: ["userId": request.fromUserId])
+                NotificationService.post(
+                    title: "\(name) checked where you are",
+                    body: "Your current location was sent.",
+                    info: ["userId": request.fromUserId])
             } else {
-                NotificationService.post(title: "\(name) asked where you are",
-                                         body: "You aren't sharing your location with them.",
-                                         category: .locationRequest,
-                                         info: ["userId": request.fromUserId])
+                NotificationService.post(
+                    title: "\(name) asked where you are",
+                    body: "You aren't sharing your location with them.",
+                    category: .locationRequest,
+                    info: ["userId": request.fromUserId])
             }
         case .eta:
             if let eta = myETA {
                 // Already sharing an ETA: include them too.
                 Task {
-                    try? await backend.shareETA(ETAShareRequest(
-                        to: .user(request.fromUserId), destinationName: eta.destinationName,
-                        latitude: eta.latitude, longitude: eta.longitude,
-                        expectedArrival: eta.expectedArrival, mode: eta.mode
-                    ))
+                    try? await backend.shareETA(
+                        ETAShareRequest(
+                            to: .user(request.fromUserId), destinationName: eta.destinationName,
+                            latitude: eta.latitude, longitude: eta.longitude,
+                            expectedArrival: eta.expectedArrival, mode: eta.mode
+                        ))
                 }
-                NotificationService.post(title: "\(name) asked when you'll arrive",
-                                         body: "They can now see your ETA to \(eta.destinationName).",
-                                         info: ["userId": request.fromUserId])
+                NotificationService.post(
+                    title: "\(name) asked when you'll arrive",
+                    body: "They can now see your ETA to \(eta.destinationName).",
+                    info: ["userId": request.fromUserId])
             } else {
-                NotificationService.post(title: "\(name) asked when you'll arrive",
-                                         body: "Share your ETA so they can follow along.",
-                                         category: .etaRequest,
-                                         info: ["userId": request.fromUserId])
+                NotificationService.post(
+                    title: "\(name) asked when you'll arrive",
+                    body: "Share your ETA so they can follow along.",
+                    category: .etaRequest,
+                    info: ["userId": request.fromUserId])
             }
         }
     }
@@ -207,10 +219,11 @@ final class CommsStore {
         }
         if let userID, !circles.isSharing(with: userID) {
             // Not sharing with them: send this one fix as a ping instead.
-            try? await backend.sendPing(PingRequest(
-                to: .user(userID), latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
-                label: "My location", message: nil
-            ))
+            try? await backend.sendPing(
+                PingRequest(
+                    to: .user(userID), latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
+                    label: "My location", message: nil
+                ))
         }
     }
 }

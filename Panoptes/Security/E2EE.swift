@@ -90,8 +90,10 @@ final class E2EE {
     /// Loads or creates this device's keys for `userId` and restores saved epochs.
     func activate(userId: String) throws {
         if identity?.userId == userId { return }
-        let identity = persist ? try DeviceIdentity.loadOrCreate(userId: userId)
-                               : try DeviceIdentity.ephemeral(userId: userId)
+        let identity =
+            persist
+            ? try DeviceIdentity.loadOrCreate(userId: userId)
+            : try DeviceIdentity.ephemeral(userId: userId)
         activate(identity)
     }
 
@@ -173,18 +175,21 @@ final class E2EE {
 
         let sentAt = Date.now.millisecondsSince1970
         let nonce = Data.random(count: 12)
-        let header = Self.headerTranscript(kind: kind, fromUserId: identity.userId, fromKeyId: identity.keyId,
-                                           epochId: epoch.id, seq: epoch.seq, sentAt: sentAt)
+        let header = Self.headerTranscript(
+            kind: kind, fromUserId: identity.userId, fromKeyId: identity.keyId,
+            epochId: epoch.id, seq: epoch.seq, sentAt: sentAt)
         let plaintext = try JSON.encoder.encode(payload)
-        let box = try AES.GCM.seal(plaintext, using: Self.messageKey(epoch.key, epochId: epoch.id, kind: kind),
-                                   nonce: AES.GCM.Nonce(data: nonce), authenticating: header.bytes)
+        let box = try AES.GCM.seal(
+            plaintext, using: Self.messageKey(epoch.key, epochId: epoch.id, kind: kind),
+            nonce: AES.GCM.Nonce(data: nonce), authenticating: header.bytes)
         let ciphertext = box.ciphertext + box.tag
         var signed = header
         signed.append(nonce)
         signed.append(ciphertext)
-        let sealed = Sealed(kind: kind, fromUserId: identity.userId, fromKeyId: identity.keyId, epochId: epoch.id,
-                            seq: epoch.seq, sentAt: sentAt, nonce: nonce, ciphertext: ciphertext,
-                            signature: try identity.signMessage(signed))
+        let sealed = Sealed(
+            kind: kind, fromUserId: identity.userId, fromKeyId: identity.keyId, epochId: epoch.id,
+            seq: epoch.seq, sentAt: sentAt, nonce: nonce, ciphertext: ciphertext,
+            signature: try identity.signMessage(signed))
         let audience = recipients.subtracting(missing).union([identity.userId]).sorted()
         return SealedMessage(sealed: sealed, audience: audience, missing: missing)
     }
@@ -204,12 +209,13 @@ final class E2EE {
         guard sealed.v == 1 else { throw E2EEError.malformed("version") }
         guard sealed.kind == kind else { throw E2EEError.wrongKind }
         guard sealed.nonce.count == 12, sealed.signature.count == 64, sealed.ciphertext.count >= 16,
-              sealed.fromKeyId.count == 16, sealed.epochId.count == 16
+            sealed.fromKeyId.count == 16, sealed.epochId.count == 16
         else { throw E2EEError.malformed("sizes") }
 
         let sender = try await senderBundle(keyId: sealed.fromKeyId, userId: sealed.fromUserId, identity: identity)
-        let header = Self.headerTranscript(kind: sealed.kind, fromUserId: sealed.fromUserId, fromKeyId: sealed.fromKeyId,
-                                           epochId: sealed.epochId, seq: sealed.seq, sentAt: sealed.sentAt)
+        let header = Self.headerTranscript(
+            kind: sealed.kind, fromUserId: sealed.fromUserId, fromKeyId: sealed.fromKeyId,
+            epochId: sealed.epochId, seq: sealed.seq, sentAt: sealed.sentAt)
         var signed = header
         signed.append(sealed.nonce)
         signed.append(sealed.ciphertext)
@@ -219,13 +225,15 @@ final class E2EE {
 
         let epochKey = try await epochKey(fromKeyId: sealed.fromKeyId, epochId: sealed.epochId, identity: identity)
         let tagStart = sealed.ciphertext.endIndex - 16
-        let box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: sealed.nonce),
-                                        ciphertext: sealed.ciphertext[sealed.ciphertext.startIndex..<tagStart],
-                                        tag: sealed.ciphertext[tagStart...])
+        let box = try AES.GCM.SealedBox(
+            nonce: AES.GCM.Nonce(data: sealed.nonce),
+            ciphertext: sealed.ciphertext[sealed.ciphertext.startIndex..<tagStart],
+            tag: sealed.ciphertext[tagStart...])
         let plaintext: Data
         do {
-            plaintext = try AES.GCM.open(box, using: Self.messageKey(epochKey, epochId: sealed.epochId, kind: kind),
-                                         authenticating: header.bytes)
+            plaintext = try AES.GCM.open(
+                box, using: Self.messageKey(epochKey, epochId: sealed.epochId, kind: kind),
+                authenticating: header.bytes)
         } catch {
             throw E2EEError.badSignature
         }
@@ -238,8 +246,9 @@ final class E2EE {
         replay[windowKey] = window
         scheduleSave()
 
-        return Opened(value: value, fromUserId: sealed.fromUserId,
-                      sentAt: Date(millisecondsSince1970: sealed.sentAt), freshness: freshness)
+        return Opened(
+            value: value, fromUserId: sealed.fromUserId,
+            sentAt: Date(millisecondsSince1970: sealed.sentAt), freshness: freshness)
     }
 
     // MARK: Grants
@@ -250,7 +259,7 @@ final class E2EE {
         guard set.v == 1, set.epochId.count == 16, set.fromKeyId.count == 16 else { throw E2EEError.malformed("grant") }
         let sortedAudience = set.audience.sorted { $0.lexicographicallyPrecedes($1) }
         guard set.audience == sortedAudience, Set(set.audience).count == set.audience.count,
-              Set(set.grants.map(\.to)) == Set(set.audience), set.grants.count == set.audience.count
+            Set(set.grants.map(\.to)) == Set(set.audience), set.grants.count == set.audience.count
         else { throw E2EEError.malformed("audience") }
         guard set.audience.contains(identity.keyId), let mine = set.grants.first(where: { $0.to == identity.keyId })
         else { throw E2EEError.notInAudience }
@@ -265,17 +274,20 @@ final class E2EE {
             privateKey: identity.kem, ciphersuite: Self.ciphersuite, info: Data(CryptoLabel.grant.utf8),
             encapsulatedKey: mine.enc
         )
-        let key = try recipient.open(mine.ciphertext, authenticating: Self.grantAAD(
-            epochId: set.epochId, fromUserId: set.fromUserId, fromKeyId: set.fromKeyId, to: identity.keyId,
-            createdAt: set.createdAt, audienceHash: audienceHash
-        ).bytes)
+        let key = try recipient.open(
+            mine.ciphertext,
+            authenticating: Self.grantAAD(
+                epochId: set.epochId, fromUserId: set.fromUserId, fromKeyId: set.fromKeyId, to: identity.keyId,
+                createdAt: set.createdAt, audienceHash: audienceHash
+            ).bytes)
         guard key.count == 32 else { throw E2EEError.malformed("epoch key") }
 
         let storeKey = (set.fromKeyId + set.epochId).hexString
         // The first verified grant for an epoch wins; a later one can't swap its key.
         guard incoming[storeKey] == nil else { return }
-        incoming[storeKey] = IncomingEpoch(fromUserId: set.fromUserId, fromKeyId: set.fromKeyId, id: set.epochId,
-                                           key: key, createdAt: set.createdAt, receivedAt: Date.now.millisecondsSince1970)
+        incoming[storeKey] = IncomingEpoch(
+            fromUserId: set.fromUserId, fromKeyId: set.fromKeyId, id: set.epochId,
+            key: key, createdAt: set.createdAt, receivedAt: Date.now.millisecondsSince1970)
         scheduleSave()
     }
 
@@ -389,8 +401,9 @@ final class E2EE {
         let audience = devices.map(\.keyId).sorted { $0.lexicographicallyPrecedes($1) }
         let hash = Self.audienceHash(audience)
         if let epoch = outgoing[hash.hexString],
-           Date.now.timeIntervalSince(Date(millisecondsSince1970: epoch.createdAt)) < Self.maxEpochAge,
-           epoch.seq < Self.maxEpochMessages {
+            Date.now.timeIntervalSince(Date(millisecondsSince1970: epoch.createdAt)) < Self.maxEpochAge,
+            epoch.seq < Self.maxEpochMessages
+        {
             return epoch
         }
 
@@ -402,25 +415,30 @@ final class E2EE {
         for keyId in audience {
             guard let device = byId[keyId] else { continue }
             let publicKey = try XWingMLKEM768X25519.PublicKey(rawRepresentation: device.kem)
-            var sender = try HPKE.Sender(recipientKey: publicKey, ciphersuite: Self.ciphersuite,
-                                         info: Data(CryptoLabel.grant.utf8))
-            let ciphertext = try sender.seal(key, authenticating: Self.grantAAD(
-                epochId: epochId, fromUserId: identity.userId, fromKeyId: identity.keyId, to: keyId,
-                createdAt: createdAt, audienceHash: hash
-            ).bytes)
+            var sender = try HPKE.Sender(
+                recipientKey: publicKey, ciphersuite: Self.ciphersuite,
+                info: Data(CryptoLabel.grant.utf8))
+            let ciphertext = try sender.seal(
+                key,
+                authenticating: Self.grantAAD(
+                    epochId: epochId, fromUserId: identity.userId, fromKeyId: identity.keyId, to: keyId,
+                    createdAt: createdAt, audienceHash: hash
+                ).bytes)
             grants.append(KeyGrant(to: keyId, enc: sender.encapsulatedKey, ciphertext: ciphertext))
         }
-        var set = GrantSet(epochId: epochId, fromUserId: identity.userId, fromKeyId: identity.keyId,
-                           createdAt: createdAt, audience: audience, grants: grants,
-                           signature: HybridSignature(ed25519: Data(), mldsa65: Data()))
+        var set = GrantSet(
+            epochId: epochId, fromUserId: identity.userId, fromKeyId: identity.keyId,
+            createdAt: createdAt, audience: audience, grants: grants,
+            signature: HybridSignature(ed25519: Data(), mldsa65: Data()))
         set.signature = try identity.sign(Self.grantSetTranscript(set))
 
         // The grant must reach the server before any message that depends on it.
         guard let transport else { throw E2EEError.notActivated }
         try await transport.publish(grants: set)
 
-        let epoch = OutgoingEpoch(fromUserId: identity.userId, id: epochId, key: key, audienceHash: hash,
-                                  createdAt: createdAt, seq: 0, grantSet: set)
+        let epoch = OutgoingEpoch(
+            fromUserId: identity.userId, id: epochId, key: key, audienceHash: hash,
+            createdAt: createdAt, seq: 0, grantSet: set)
         // Keep old epochs for a while so this device can still open its own earlier messages.
         outgoing = outgoing.filter {
             Date.now.timeIntervalSince(Date(millisecondsSince1970: $0.value.createdAt)) < Self.incomingRetention
@@ -453,8 +471,10 @@ final class E2EE {
 
     static let ciphersuite = HPKE.Ciphersuite.XWingMLKEM768X25519_SHA256_AES_GCM_256
 
-    static func headerTranscript(kind: SealedKind, fromUserId: String, fromKeyId: Data, epochId: Data,
-                                 seq: UInt64, sentAt: Int64) -> Transcript {
+    static func headerTranscript(
+        kind: SealedKind, fromUserId: String, fromKeyId: Data, epochId: Data,
+        seq: UInt64, sentAt: Int64
+    ) -> Transcript {
         var transcript = Transcript(CryptoLabel.envelope)
         transcript.append(UInt64(1))
         transcript.append(kind.rawValue)
@@ -469,8 +489,9 @@ final class E2EE {
     static func messageKey(_ epochKey: Data, epochId: Data, kind: SealedKind) -> SymmetricKey {
         var info = Transcript(CryptoLabel.messageKey)
         info.append(kind.rawValue)
-        return HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: epochKey), salt: epochId,
-                                      info: info.bytes, outputByteCount: 32)
+        return HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: SymmetricKey(data: epochKey), salt: epochId,
+            info: info.bytes, outputByteCount: 32)
     }
 
     static func audienceHash(_ sortedKeyIds: [Data]) -> Data {
@@ -479,8 +500,10 @@ final class E2EE {
         return Data(SHA256.hash(data: transcript.bytes))
     }
 
-    static func grantAAD(epochId: Data, fromUserId: String, fromKeyId: Data, to: Data,
-                         createdAt: Int64, audienceHash: Data) -> Transcript {
+    static func grantAAD(
+        epochId: Data, fromUserId: String, fromKeyId: Data, to: Data,
+        createdAt: Int64, audienceHash: Data
+    ) -> Transcript {
         var transcript = Transcript(CryptoLabel.grant)
         transcript.append(epochId)
         transcript.append(fromUserId)

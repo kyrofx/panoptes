@@ -128,7 +128,8 @@ nonisolated struct IDTokenClaims: Decodable, Sendable {
     func isValid(issuer: String, clientID: String, nonce expectedNonce: String, now: Date = .now) -> Bool {
         let clock = now.timeIntervalSince1970
         guard iss == issuer, !sub.isEmpty, aud.values.contains(clientID), nonce == expectedNonce,
-              exp > clock - 60 else { return false }
+            exp > clock - 60
+        else { return false }
         if aud.values.count > 1, azp != clientID { return false }
         if let iat, iat > clock + 300 { return false }
         return true
@@ -162,7 +163,8 @@ nonisolated extension Data {
     }
 
     init?(base64URLEncoded string: String) {
-        var base64 = string
+        var base64 =
+            string
             .replacingOccurrences(of: "-", with: "+")
             .replacingOccurrences(of: "_", with: "/")
         while base64.count % 4 != 0 { base64 += "=" }

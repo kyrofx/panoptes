@@ -177,9 +177,10 @@ nonisolated struct CampusClient: Sendable {
         let raw = try JSONDecoder().decode(RawLibCal.self, from: try await get(url))
         // Top-level locations only; departments inside a library carry parent_lid.
         return raw.locations.filter { $0.parent_lid == nil }.map {
-            CampusUnit(id: "library-\($0.lid)", name: $0.name, hall: nil, kind: .library, periods: [],
-                       rendered: $0.rendered, libraryOpen: $0.times?.currently_open ?? false,
-                       menuLocation: nil, links: URL(string: $0.url ?? "").map { [CampusLink(label: "Website", url: $0)] } ?? [])
+            CampusUnit(
+                id: "library-\($0.lid)", name: $0.name, hall: nil, kind: .library, periods: [],
+                rendered: $0.rendered, libraryOpen: $0.times?.currently_open ?? false,
+                menuLocation: nil, links: URL(string: $0.url ?? "").map { [CampusLink(label: "Website", url: $0)] } ?? [])
         }
     }
 
@@ -192,9 +193,10 @@ nonisolated struct CampusClient: Sendable {
         // "http://foodpro.students.vt.edu/menus/MenuAtLocation.aspx?locationNum=15&naFlag=1"
         let menu = raw.urls.lazy.compactMap { URLComponents(string: $0.url)?.queryItems?.first { $0.name == "locationNum" }?.value }.first
         let periods = raw.hours.compactMap(period).sorted { $0.open < $1.open }
-        return CampusUnit(id: "\(kind.rawValue)-\(raw.id)", name: raw.name, hall: parts.count > 1 ? parts[0] : nil,
-                          kind: kind, periods: periods, rendered: nil, libraryOpen: nil, menuLocation: menu,
-                          links: links.filter { !$0.url.absoluteString.contains("MenuAtLocation") })
+        return CampusUnit(
+            id: "\(kind.rawValue)-\(raw.id)", name: raw.name, hall: parts.count > 1 ? parts[0] : nil,
+            kind: kind, periods: periods, rendered: nil, libraryOpen: nil, menuLocation: menu,
+            links: links.filter { !$0.url.absoluteString.contains("MenuAtLocation") })
     }
 
     /// "2026-12-04" + "07:00:01" … "10:30:00", Eastern. A close before the open runs past midnight.
@@ -225,25 +227,34 @@ nonisolated struct CampusClient: Sendable {
 
     func menu(location: String, on date: Date = .now) async throws -> CampusMenu {
         var components = URLComponents(string: "https://foodpro.students.vt.edu/menus/API/MenuAtLocation.aspx")!
-        components.queryItems = [.init(name: "locationNum", value: location),
-                                 .init(name: "dtdate", value: Self.dayString(date, format: "MM/dd/yyyy"))]
+        components.queryItems = [
+            .init(name: "locationNum", value: location),
+            .init(name: "dtdate", value: Self.dayString(date, format: "MM/dd/yyyy")),
+        ]
         let raw = try JSONDecoder().decode(RawMenu.self, from: try await get(components.url!))
         return Self.menu(from: raw)
     }
 
     static func menu(from raw: RawMenu) -> CampusMenu {
-        CampusMenu(meals: (raw.meals ?? []).map { meal in
-            CampusMenu.Meal(name: meal.mealName, sections: (meal.sections ?? []).map { section in
-                CampusMenu.Section(name: section.sectionName, items: (section.recipes ?? []).map { recipe in
-                    let legend = Set((recipe.legendImages ?? []).map { $0.lowercased() })
-                    let portion = [recipe.portionSize, recipe.portionUnit?.lowercased()].compactMap { $0?.nonEmpty }.joined(separator: " ")
-                    return CampusMenu.Item(id: recipe.recipeId + section.sectionName, name: recipe.name.trimmingCharacters(in: .whitespaces),
-                                           detail: recipe.description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
-                                           portion: portion, allergens: recipe.allergens ?? "",
-                                           isVegan: legend.contains("vegan"), isVegetarian: legend.contains("vegetarian"))
-                })
-            }.filter { !$0.items.isEmpty })
-        }.filter { !$0.sections.isEmpty })
+        CampusMenu(
+            meals: (raw.meals ?? []).map { meal in
+                CampusMenu.Meal(
+                    name: meal.mealName,
+                    sections: (meal.sections ?? []).map { section in
+                        CampusMenu.Section(
+                            name: section.sectionName,
+                            items: (section.recipes ?? []).map { recipe in
+                                let legend = Set((recipe.legendImages ?? []).map { $0.lowercased() })
+                                let portion = [recipe.portionSize, recipe.portionUnit?.lowercased()].compactMap { $0?.nonEmpty }.joined(
+                                    separator: " ")
+                                return CampusMenu.Item(
+                                    id: recipe.recipeId + section.sectionName, name: recipe.name.trimmingCharacters(in: .whitespaces),
+                                    detail: recipe.description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                                    portion: portion, allergens: recipe.allergens ?? "",
+                                    isVegan: legend.contains("vegan"), isVegetarian: legend.contains("vegetarian"))
+                            })
+                    }.filter { !$0.items.isEmpty })
+            }.filter { !$0.sections.isEmpty })
     }
 
     // MARK: Campus map
@@ -253,14 +264,17 @@ nonisolated struct CampusClient: Sendable {
     /// Every building with its center point (about 770, no shapes).
     func buildings() async throws -> [CampusBuilding] {
         var components = URLComponents(string: "\(Self.arcgis)/Buildings/FeatureServer/0/query")!
-        components.queryItems = [.init(name: "where", value: "1=1"), .init(name: "outFields", value: "name,bldg_use,latitude,longitude"),
-                                 .init(name: "returnGeometry", value: "false"), .init(name: "f", value: "json")]
+        components.queryItems = [
+            .init(name: "where", value: "1=1"), .init(name: "outFields", value: "name,bldg_use,latitude,longitude"),
+            .init(name: "returnGeometry", value: "false"), .init(name: "f", value: "json"),
+        ]
         let raw = try JSONDecoder().decode(RawFeatures<RawBuilding>.self, from: try await get(components.url!))
         var seen = Set<String>()
         return raw.features.compactMap { feature in
             let b = feature.attributes
             guard let name = b.name?.trimmingCharacters(in: .whitespaces), !name.isEmpty, let lat = b.latitude, let lon = b.longitude,
-                  lat != 0, seen.insert(name).inserted else { return nil }
+                lat != 0, seen.insert(name).inserted
+            else { return nil }
             return CampusBuilding(name: name, use: b.bldg_use, latitude: lat, longitude: lon)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -269,19 +283,22 @@ nonisolated struct CampusClient: Sendable {
     /// Active parking lots as simplified outlines (about 160).
     func parkingLots() async throws -> [ParkingLot] {
         var components = URLComponents(string: "\(Self.arcgis)/ParkingLots/FeatureServer/0/query")!
-        components.queryItems = [.init(name: "where", value: "status='Active'"),
-                                 .init(name: "outFields", value: "lot_name,lot_number,snow_status,precinct"),
-                                 .init(name: "outSR", value: "4326"), .init(name: "geometryPrecision", value: "5"),
-                                 .init(name: "maxAllowableOffset", value: "0.00003"), .init(name: "f", value: "geojson")]
+        components.queryItems = [
+            .init(name: "where", value: "status='Active'"),
+            .init(name: "outFields", value: "lot_name,lot_number,snow_status,precinct"),
+            .init(name: "outSR", value: "4326"), .init(name: "geometryPrecision", value: "5"),
+            .init(name: "maxAllowableOffset", value: "0.00003"), .init(name: "f", value: "geojson"),
+        ]
         let raw = try JSONDecoder().decode(RawGeoJSON.self, from: try await get(components.url!))
         return raw.features.compactMap { feature in
             guard let number = feature.properties.lot_number, let geometry = feature.geometry else { return nil }
             let rings: [[ParkingLot.Coordinate]] = geometry.outerRings.map(Self.ring).filter { $0.count > 2 }
             guard let first = rings.first else { return nil }
             let name = feature.properties.lot_name?.trimmingCharacters(in: .whitespaces)
-            return ParkingLot(number: Int(number), name: name ?? "Lot \(Int(number))",
-                              precinct: feature.properties.precinct, snowStatus: feature.properties.snow_status,
-                              rings: rings, center: Self.center(of: first))
+            return ParkingLot(
+                number: Int(number), name: name ?? "Lot \(Int(number))",
+                precinct: feature.properties.precinct, snowStatus: feature.properties.snow_status,
+                rings: rings, center: Self.center(of: first))
         }
     }
 
@@ -293,7 +310,8 @@ nonisolated struct CampusClient: Sendable {
     }
 
     private static func center(of ring: [ParkingLot.Coordinate]) -> ParkingLot.Coordinate {
-        var latitude = 0.0, longitude = 0.0
+        var latitude = 0.0
+        var longitude = 0.0
         for point in ring {
             latitude += point.latitude
             longitude += point.longitude
@@ -333,7 +351,10 @@ nonisolated struct CampusClient: Sendable {
     // MARK: Wire formats
 
     struct RawUnit: Decodable, Sendable {
-        struct Link: Decodable, Sendable { let url: String; let label: String? }
+        struct Link: Decodable, Sendable {
+            let url: String
+            let label: String?
+        }
         struct Hours: Decodable, Sendable {
             let start: String
             let end: String?
@@ -361,8 +382,14 @@ nonisolated struct CampusClient: Sendable {
     }
 
     struct RawMenu: Decodable, Sendable {
-        struct Meal: Decodable, Sendable { let mealName: String; let sections: [Section]? }
-        struct Section: Decodable, Sendable { let sectionName: String; let recipes: [Recipe]? }
+        struct Meal: Decodable, Sendable {
+            let mealName: String
+            let sections: [Section]?
+        }
+        struct Section: Decodable, Sendable {
+            let sectionName: String
+            let recipes: [Recipe]?
+        }
         struct Recipe: Decodable, Sendable {
             let recipeId: String
             let name: String

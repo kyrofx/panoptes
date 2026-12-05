@@ -18,8 +18,9 @@ nonisolated enum TalkAudioCodec {
     static func decode(_ data: Data) -> AVAudioPCMBuffer? {
         let frames = data.count / 2
         guard frames > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: playFormat, frameCapacity: AVAudioFrameCount(frames)),
-              let channel = buffer.floatChannelData?[0] else { return nil }
+            let buffer = AVAudioPCMBuffer(pcmFormat: playFormat, frameCapacity: AVAudioFrameCount(frames)),
+            let channel = buffer.floatChannelData?[0]
+        else { return nil }
         buffer.frameLength = AVAudioFrameCount(frames)
         data.withUnsafeBytes { raw in
             let samples = raw.bindMemory(to: Int16.self)

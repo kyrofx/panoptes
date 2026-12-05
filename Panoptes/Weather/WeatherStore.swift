@@ -93,11 +93,13 @@ final class WeatherStore {
         // big blocks, so request at most one pixel per 500 m and let the image view smooth it.
         let metersWide = rect.width * MKMetersPerMapPointAtLatitude(rect.origin.coordinate.latitude)
         let scale = min(2, 1024 / max(viewSize.width, viewSize.height), max(16, metersWide / 500) / viewSize.width)
-        let width = max(4, Int(viewSize.width * scale)), height = max(4, Int(viewSize.height * scale))
+        let width = max(4, Int(viewSize.width * scale))
+        let height = max(4, Int(viewSize.height * scale))
         guard let url = Self.radarURL(rect: rect, width: width, height: height),
-              let (data, response) = try? await URLSession.shared.data(from: url),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let image = UIImage(data: data), !Task.isCancelled else { return }
+            let (data, response) = try? await URLSession.shared.data(from: url),
+            (response as? HTTPURLResponse)?.statusCode == 200,
+            let image = UIImage(data: data), !Task.isCancelled
+        else { return }
         radar = (image, rect)
         if radarValidAt == nil || radarValidAt!.timeIntervalSinceNow < -300 { await loadRadarTime() }
     }
@@ -105,7 +107,8 @@ final class WeatherStore {
     private func loadRadarTime() async {
         struct Info: Decodable { let valid: Date }
         guard let url = URL(string: "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json"),
-              let (data, _) = try? await URLSession.shared.data(from: url) else { return }
+            let (data, _) = try? await URLSession.shared.data(from: url)
+        else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         radarValidAt = (try? decoder.decode(Info.self, from: data))?.valid
@@ -115,8 +118,10 @@ final class WeatherStore {
     static func radarURL(rect: MKMapRect, width: Int, height: Int) -> URL? {
         let half = 20_037_508.342789244
         let k = 2 * half / MKMapSize.world.width
-        let minX = rect.minX * k - half, maxX = rect.maxX * k - half
-        let maxY = half - rect.minY * k, minY = half - rect.maxY * k
+        let minX = rect.minX * k - half
+        let maxX = rect.maxX * k - half
+        let maxY = half - rect.minY * k
+        let minY = half - rect.maxY * k
         var components = URLComponents(string: "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q.cgi")
         components?.queryItems = [
             .init(name: "SERVICE", value: "WMS"), .init(name: "VERSION", value: "1.1.1"),
@@ -148,8 +153,9 @@ final class WeatherStore {
                 Hour(date: $0.date, temperature: $0.temperature, symbol: $0.symbolName, precipitationChance: $0.precipitationChance)
             }
             alerts = (weatherAlerts ?? []).map {
-                Alert(id: $0.detailsURL.absoluteString, title: $0.summary, severity: $0.severity.description,
-                      summary: $0.region ?? "", source: $0.source, ends: nil, detailsURL: $0.detailsURL)
+                Alert(
+                    id: $0.detailsURL.absoluteString, title: $0.summary, severity: $0.severity.description,
+                    summary: $0.region ?? "", source: $0.source, ends: nil, detailsURL: $0.detailsURL)
             }
             let attribution = try await service.attribution
             appleAttribution = (attribution.combinedMarkLightURL, attribution.combinedMarkDarkURL, attribution.legalPageURL)
@@ -167,7 +173,10 @@ final class WeatherStore {
         // telling a third party exactly where the user is.
         let lat = String(format: "%.2f", location.coordinate.latitude)
         let lon = String(format: "%.2f", location.coordinate.longitude)
-        struct Point: Decodable { struct P: Decodable { let forecastHourly: URL }; let properties: P }
+        struct Point: Decodable {
+            struct P: Decodable { let forecastHourly: URL }
+            let properties: P
+        }
         struct Hourly: Decodable {
             struct P: Decodable { let periods: [Period] }
             struct Period: Decodable {
@@ -182,7 +191,10 @@ final class WeatherStore {
             let properties: P
         }
         struct Alerts: Decodable {
-            struct Feature: Decodable { let id: String; let properties: P }
+            struct Feature: Decodable {
+                let id: String
+                let properties: P
+            }
             struct P: Decodable {
                 let event: String
                 let severity: String
@@ -193,25 +205,29 @@ final class WeatherStore {
             let features: [Feature]
         }
         if let point: Point = await Self.nws("https://api.weather.gov/points/\(lat),\(lon)"),
-           let forecast: Hourly = await Self.nws(point.properties.forecastHourly.absoluteString) {
+            let forecast: Hourly = await Self.nws(point.properties.forecastHourly.absoluteString)
+        {
             let periods = forecast.properties.periods.filter { $0.startTime > .now.addingTimeInterval(-3600) }.prefix(12)
             hourly = periods.map {
-                Hour(date: $0.startTime, temperature: Self.temperature($0.temperature, $0.temperatureUnit),
-                     symbol: Self.symbol(for: $0.shortForecast, daytime: $0.isDaytime),
-                     precipitationChance: $0.probabilityOfPrecipitation?.value.map { $0 / 100 })
+                Hour(
+                    date: $0.startTime, temperature: Self.temperature($0.temperature, $0.temperatureUnit),
+                    symbol: Self.symbol(for: $0.shortForecast, daytime: $0.isDaytime),
+                    precipitationChance: $0.probabilityOfPrecipitation?.value.map { $0 / 100 })
             }
             if let first = periods.first {
-                current = Conditions(temperature: Self.temperature(first.temperature, first.temperatureUnit),
-                                     symbol: Self.symbol(for: first.shortForecast, daytime: first.isDaytime),
-                                     summary: first.shortForecast)
+                current = Conditions(
+                    temperature: Self.temperature(first.temperature, first.temperatureUnit),
+                    symbol: Self.symbol(for: first.shortForecast, daytime: first.isDaytime),
+                    summary: first.shortForecast)
             }
             source = .nws
         }
         if let active: Alerts = await Self.nws("https://api.weather.gov/alerts/active?point=\(lat),\(lon)") {
             alerts = active.features.map {
-                Alert(id: $0.id, title: $0.properties.event, severity: $0.properties.severity,
-                      summary: $0.properties.headline ?? "", source: $0.properties.senderName ?? "National Weather Service",
-                      ends: $0.properties.ends, detailsURL: URL(string: "https://alerts.weather.gov"))
+                Alert(
+                    id: $0.id, title: $0.properties.event, severity: $0.properties.severity,
+                    summary: $0.properties.headline ?? "", source: $0.properties.senderName ?? "National Weather Service",
+                    ends: $0.properties.ends, detailsURL: URL(string: "https://alerts.weather.gov"))
             }
         }
     }
@@ -223,7 +239,8 @@ final class WeatherStore {
         request.setValue("Panoptes iOS app", forHTTPHeaderField: "User-Agent")
         request.setValue("application/geo+json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try? decoder.decode(T.self, from: data)

@@ -186,8 +186,9 @@ final class AppModel {
         case "location_request":
             await comms?.sendFreshLocation(to: info["userId"])
         case "find_device":
-            NotificationService.post(title: "Finding this iPhone", body: "Requested from another of your devices.",
-                                     identifier: "find.device", timeSensitive: true)
+            NotificationService.post(
+                title: "Finding this iPhone", body: "Requested from another of your devices.",
+                identifier: "find.device", timeSensitive: true)
             await comms?.sendFreshLocation()
         default:
             break
@@ -235,10 +236,11 @@ final class AppModel {
             )
         }
         if place.shareEventsWithCircles {
-            circles?.sendPlaceEvent(PlaceEventReport(
-                placeName: place.name, kind: event.arrived ? .arrived : .departed,
-                latitude: place.latitude, longitude: place.longitude, timestamp: event.date
-            ))
+            circles?.sendPlaceEvent(
+                PlaceEventReport(
+                    placeName: place.name, kind: event.arrived ? .arrived : .departed,
+                    latitude: place.latitude, longitude: place.longitude, timestamp: event.date
+                ))
         }
     }
 

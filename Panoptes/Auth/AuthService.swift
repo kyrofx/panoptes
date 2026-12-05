@@ -99,20 +99,22 @@ final class AuthService {
         }
         guard let code = value("code") else { throw AuthError.missingCode }
 
-        let response = try await tokenRequest(discovery.tokenEndpoint, form: [
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": AppConfig.redirectURI,
-            "client_id": AppConfig.clientID,
-            "code_verifier": verifier,
-            "resource": AppConfig.panoptesResource,
-        ])
+        let response = try await tokenRequest(
+            discovery.tokenEndpoint,
+            form: [
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": AppConfig.redirectURI,
+                "client_id": AppConfig.clientID,
+                "code_verifier": verifier,
+                "resource": AppConfig.panoptesResource,
+            ])
 
         // The ID token came straight from the token endpoint over TLS 1.3 (OIDC Core 3.1.3.7),
         // so its claims are checked here rather than its signature.
         guard let idToken = response.idToken,
-              let claims = JWT.payload(idToken, as: IDTokenClaims.self),
-              claims.isValid(issuer: discovery.issuer, clientID: AppConfig.clientID, nonce: nonce)
+            let claims = JWT.payload(idToken, as: IDTokenClaims.self),
+            claims.isValid(issuer: discovery.issuer, clientID: AppConfig.clientID, nonce: nonce)
         else { throw AuthError.invalidIDToken }
 
         let newTokens = AuthTokens(
@@ -152,7 +154,10 @@ final class AuthService {
             if !tokens.isExpiringSoon { return tokens.accessToken }
         case .account:
             if let token = tokens.accountAccessToken, let expiry = tokens.accountExpiresAt,
-               expiry.timeIntervalSinceNow > 60 { return token }
+                expiry.timeIntervalSinceNow > 60
+            {
+                return token
+            }
         }
         return try await refresh(resource)
     }
@@ -183,12 +188,14 @@ final class AuthService {
                 break
             }
             let discovery = try await self.loadDiscovery()
-            let response = try await self.tokenRequest(discovery.tokenEndpoint, form: [
-                "grant_type": "refresh_token",
-                "refresh_token": refreshToken,
-                "client_id": AppConfig.clientID,
-                "resource": resource.indicator,
-            ])
+            let response = try await self.tokenRequest(
+                discovery.tokenEndpoint,
+                form: [
+                    "grant_type": "refresh_token",
+                    "refresh_token": refreshToken,
+                    "client_id": AppConfig.clientID,
+                    "resource": resource.indicator,
+                ])
             var updated = current
             updated.refreshToken = response.refreshToken ?? refreshToken
             updated.idToken = response.idToken ?? current.idToken
@@ -235,9 +242,10 @@ final class AuthService {
     /// Applies a profile Aegis just returned, so the UI updates before userinfo is re-read.
     func apply(_ profile: AegisProfile) {
         guard let current = user, current.sub == profile.id else { return }
-        let updated = AegisUser(sub: current.sub, name: profile.displayName ?? profile.fullName ?? current.name,
-                                preferredUsername: profile.username, email: profile.email ?? current.email,
-                                picture: profile.avatarUrl)
+        let updated = AegisUser(
+            sub: current.sub, name: profile.displayName ?? profile.fullName ?? current.name,
+            preferredUsername: profile.username, email: profile.email ?? current.email,
+            picture: profile.avatarUrl)
         try? Keychain.save(updated, for: Key.user)
         user = updated
     }
@@ -254,12 +262,15 @@ final class AuthService {
 
     func signOut() async {
         if let refreshToken = tokens?.refreshToken,
-           let endpoint = try? await loadDiscovery().revocationEndpoint {
-            _ = try? await tokenRequest(endpoint, form: [
-                "token": refreshToken,
-                "token_type_hint": "refresh_token",
-                "client_id": AppConfig.clientID,
-            ], expectsBody: false)
+            let endpoint = try? await loadDiscovery().revocationEndpoint
+        {
+            _ = try? await tokenRequest(
+                endpoint,
+                form: [
+                    "token": refreshToken,
+                    "token_type_hint": "refresh_token",
+                    "client_id": AppConfig.clientID,
+                ], expectsBody: false)
         }
         Keychain.delete(Key.tokens)
         Keychain.delete(Key.user)
@@ -286,7 +297,8 @@ final class AuthService {
         let loaded = try JSONDecoder().decode(OIDCDiscovery.self, from: data)
         // The document must describe the issuer we asked, and every endpoint must be HTTPS on it.
         guard loaded.issuer == AppConfig.issuer.absoluteString || loaded.issuer + "/" == AppConfig.issuer.absoluteString,
-              [loaded.authorizationEndpoint, loaded.tokenEndpoint].allSatisfy({ $0.scheme == "https" && $0.host() == AppConfig.issuer.host() })
+            [loaded.authorizationEndpoint, loaded.tokenEndpoint].allSatisfy({ $0.scheme == "https" && $0.host() == AppConfig.issuer.host() }
+            )
         else { throw AuthError.issuerMismatch }
         discovery = loaded
         return loaded
@@ -297,7 +309,8 @@ final class AuthService {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = form
+        request.httpBody =
+            form
             .sorted { $0.key < $1.key }
             .map { "\($0.key)=\($0.value.formEncoded)" }
             .joined(separator: "&")
@@ -344,8 +357,8 @@ nonisolated extension AegisUser {
     static let demo = AegisUser(sub: "demo-me", name: "Kyro", preferredUsername: "kyro", email: nil, picture: nil)
 }
 
-nonisolated private extension String {
-    var formEncoded: String {
+nonisolated extension String {
+    fileprivate var formEncoded: String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         return addingPercentEncoding(withAllowedCharacters: allowed) ?? self

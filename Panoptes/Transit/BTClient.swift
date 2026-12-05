@@ -46,9 +46,12 @@ nonisolated final class RideBTClient: TransitProvider {
         var stops: [BTStop] = []
         for point in raw where point.isBusStop == "Y" {
             guard let code = point.stopCode, !code.isEmpty,
-                  let latitude = point.latitude.value, let longitude = point.longitude.value else { continue }
-            stops.append(BTStop(id: code, name: point.patternPointName ?? "Stop \(code)",
-                                latitude: latitude, longitude: longitude, routeIDs: [routeID]))
+                let latitude = point.latitude.value, let longitude = point.longitude.value
+            else { continue }
+            stops.append(
+                BTStop(
+                    id: code, name: point.patternPointName ?? "Stop \(code)",
+                    latitude: latitude, longitude: longitude, routeIDs: [routeID]))
         }
         let pattern = BTPattern(
             routeID: routeID, name: name,
@@ -65,7 +68,8 @@ nonisolated final class RideBTClient: TransitProvider {
         let raw: [RawBus] = try await call("getBuses")
         return raw.compactMap { bus in
             guard let state = bus.states.max(by: { ($0.version ?? 0) < ($1.version ?? 0) }),
-                  let latitude = state.latitude.value, let longitude = state.longitude.value else { return nil }
+                let latitude = state.latitude.value, let longitude = state.longitude.value
+            else { return nil }
             return BTBus(
                 id: bus.id,
                 routeID: bus.routeId,
@@ -84,13 +88,16 @@ nonisolated final class RideBTClient: TransitProvider {
 
     func departures(stopCode: String, count: Int) async throws -> [BTDeparture] {
         // Must be a form-encoded POST body; query-string parameters silently return [].
-        let raw: [RawDeparture] = try await call("getNextDeparturesForStop", form: [
-            "stopCode": stopCode, "numOfTrips": String(count),
-        ])
+        let raw: [RawDeparture] = try await call(
+            "getNextDeparturesForStop",
+            form: [
+                "stopCode": stopCode, "numOfTrips": String(count),
+            ])
         return raw.compactMap { departure in
             guard let time = JSON.parseDate(departure.adjustedDepartureTime) else { return nil }
-            return BTDeparture(routeID: departure.routeShortName, patternName: departure.patternName ?? "",
-                               stopName: departure.stopName ?? "", time: time)
+            return BTDeparture(
+                routeID: departure.routeShortName, patternName: departure.patternName ?? "",
+                stopName: departure.stopName ?? "", time: time)
         }
         .sorted { $0.time < $1.time }
     }
@@ -110,7 +117,8 @@ nonisolated final class RideBTClient: TransitProvider {
         request.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
-        request.httpBody = form
+        request.httpBody =
+            form
             .map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0.value)" }
             .joined(separator: "&")
             .data(using: .utf8)

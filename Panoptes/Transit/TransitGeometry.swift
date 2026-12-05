@@ -16,21 +16,26 @@ nonisolated enum Geo {
     }
 
     /// Distance from `point` to the segment a–b, and where along it (0...1) the closest point lies.
-    static func project(_ point: CLLocationCoordinate2D, onto a: CLLocationCoordinate2D,
-                        _ b: CLLocationCoordinate2D) -> (distance: CLLocationDistance, t: Double) {
+    static func project(
+        _ point: CLLocationCoordinate2D, onto a: CLLocationCoordinate2D,
+        _ b: CLLocationCoordinate2D
+    ) -> (distance: CLLocationDistance, t: Double) {
         let segment = offset(from: a, to: b)
         let relative = offset(from: a, to: point)
         let lengthSquared = segment.x * segment.x + segment.y * segment.y
-        let t = lengthSquared > 0
+        let t =
+            lengthSquared > 0
             ? max(0, min(1, (relative.x * segment.x + relative.y * segment.y) / lengthSquared))
             : 0
-        let dx = relative.x - t * segment.x, dy = relative.y - t * segment.y
+        let dx = relative.x - t * segment.x
+        let dy = relative.y - t * segment.y
         return ((dx * dx + dy * dy).squareRoot(), t)
     }
 
     static func interpolate(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D, _ t: Double) -> CLLocationCoordinate2D {
-        .init(latitude: a.latitude + (b.latitude - a.latitude) * t,
-              longitude: a.longitude + (b.longitude - a.longitude) * t)
+        .init(
+            latitude: a.latitude + (b.latitude - a.latitude) * t,
+            longitude: a.longitude + (b.longitude - a.longitude) * t)
     }
 
     /// The point `distance` meters from `coordinate` toward `bearing` (degrees from north).
@@ -66,7 +71,10 @@ nonisolated extension BTPattern {
             var bestDistance = CLLocationDistance.greatestFiniteMagnitude
             for index in start..<shape.count {
                 let distance = Geo.distance(shape[index].coordinate, stop.coordinate)
-                if distance < bestDistance { bestDistance = distance; best = index }
+                if distance < bestDistance {
+                    bestDistance = distance
+                    best = index
+                }
                 if bestDistance < 5 { break }
             }
             result.append(best)
@@ -82,7 +90,8 @@ nonisolated extension BTPattern {
         guard shape.count >= 2 else { return nil }
         var best: (index: Int, score: Double, distance: Double)?
         for index in 0..<(shape.count - 1) {
-            let a = shape[index].coordinate, b = shape[index + 1].coordinate
+            let a = shape[index].coordinate
+            let b = shape[index + 1].coordinate
             let distance = Geo.project(coordinate, onto: a, b).distance
             var score = distance
             if let heading, Geo.distance(a, b) > 3, Geo.headingDifference(a.bearing(to: b), heading) > 100 {
@@ -105,7 +114,8 @@ nonisolated extension BTPattern {
 
     func coordinates(from start: Int, to end: Int) -> [CLLocationCoordinate2D] {
         guard !shape.isEmpty else { return [] }
-        let lower = max(0, min(start, shape.count - 1)), upper = max(lower, min(end, shape.count - 1))
+        let lower = max(0, min(start, shape.count - 1))
+        let upper = max(lower, min(end, shape.count - 1))
         return shape[lower...upper].map(\.coordinate)
     }
 

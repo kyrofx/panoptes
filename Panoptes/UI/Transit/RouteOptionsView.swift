@@ -35,17 +35,24 @@ struct RouteOptionsView: View {
             }
 
             if location.location == nil {
-                ContentUnavailableView("Location Unavailable", systemImage: "location.slash",
-                                       description: Text("Route Options needs your current location."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView(
+                    "Location Unavailable", systemImage: "location.slash",
+                    description: Text("Route Options needs your current location.")
+                )
+                .listRowBackground(Color.clear)
             } else if destinationCoordinate == nil {
-                ContentUnavailableView("No Location", systemImage: "mappin.slash",
-                                       description: Text("There's no location for \(destinationName) yet."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView(
+                    "No Location", systemImage: "mappin.slash",
+                    description: Text("There's no location for \(destinationName) yet.")
+                )
+                .listRowBackground(Color.clear)
             } else {
                 Section("Options") {
                     if planner.options.isEmpty && planner.isLoading {
-                        HStack { ProgressView(); Text("Finding routes…").foregroundStyle(.secondary) }
+                        HStack {
+                            ProgressView()
+                            Text("Finding routes…").foregroundStyle(.secondary)
+                        }
                     }
                     ForEach(planner.options) { option in
                         Button {
@@ -71,8 +78,9 @@ struct RouteOptionsView: View {
                         TransitSteps(plan: plan, destinationName: destinationName)
                         Button {
                             Task {
-                                let departure = BTDeparture(routeID: plan.routeID, patternName: plan.patternName,
-                                                            stopName: plan.boardStop.name, time: plan.departure)
+                                let departure = BTDeparture(
+                                    routeID: plan.routeID, patternName: plan.patternName,
+                                    stopName: plan.boardStop.name, time: plan.departure)
                                 let result = await transit.reminders.addDeparture(departure, at: plan.boardStop, from: location.location)
                                 reminderResult = ReminderResult(result)
                             }
@@ -82,9 +90,10 @@ struct RouteOptionsView: View {
                         Button {
                             Task { await transit.remindToGetOff(at: plan.alightStop, routeID: plan.routeID) }
                         } label: {
-                            Label(transit.reminders.getOff?.stopID == plan.alightStop.id
-                                  ? "Get-Off Reminder Set" : "Remind Me to Get Off",
-                                  systemImage: transit.reminders.getOff?.stopID == plan.alightStop.id ? "bell.fill" : "bell.badge")
+                            Label(
+                                transit.reminders.getOff?.stopID == plan.alightStop.id
+                                    ? "Get-Off Reminder Set" : "Remind Me to Get Off",
+                                systemImage: transit.reminders.getOff?.stopID == plan.alightStop.id ? "bell.fill" : "bell.badge")
                         }
                         .disabled(transit.reminders.getOff?.stopID == plan.alightStop.id)
                     }
@@ -130,9 +139,12 @@ struct RouteOptionsView: View {
         .onDisappear {
             if map.routePreview?.owner == ownerID { map.routePreview = nil }
         }
-        .alert(reminderResult?.title ?? "", isPresented: Binding(
-            get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } }
-        )) {
+        .alert(
+            reminderResult?.title ?? "",
+            isPresented: Binding(
+                get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } }
+            )
+        ) {
             Button("OK") { reminderResult = nil }
         } message: {
             Text(reminderResult?.message ?? "")
@@ -173,7 +185,7 @@ struct RouteOptionsView: View {
 
     private func showPreview(fit: Bool) {
         guard let target = destinationCoordinate,
-              let preview = planner.preview(owner: ownerID, destinationName: destinationName, destination: target)
+            let preview = planner.preview(owner: ownerID, destinationName: destinationName, destination: target)
         else { return }
         map.routePreview = preview
         if fit {
@@ -244,9 +256,10 @@ private struct TransitSteps: View {
     @Environment(TransitStore.self) private var transit
 
     var body: some View {
-        step(symbol: "figure.walk", color: .orange,
-             title: "Walk \(plan.walkToStop.travelTimeText) to \(plan.boardStop.name)",
-             detail: "Leave by \(plan.departure.addingTimeInterval(-plan.walkToStop).formatted(date: .omitted, time: .shortened))")
+        step(
+            symbol: "figure.walk", color: .orange,
+            title: "Walk \(plan.walkToStop.travelTimeText) to \(plan.boardStop.name)",
+            detail: "Leave by \(plan.departure.addingTimeInterval(-plan.walkToStop).formatted(date: .omitted, time: .shortened))")
         HStack(spacing: 12) {
             RouteBadge(route: transit.routes[plan.routeID], id: plan.routeID)
                 .fixedSize()
@@ -256,16 +269,19 @@ private struct TransitSteps: View {
                     Text("Departs")
                     Text(plan.departure, format: .dateTime.hour().minute())
                 }
-                Text("Ride \(plan.rideTime.travelTimeText) · \(plan.stopCount) stop\(plan.stopCount == 1 ? "" : "s") to \(plan.alightStop.name)\(plan.isLiveArrival ? "" : " (estimated)")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Ride \(plan.rideTime.travelTimeText) · \(plan.stopCount) stop\(plan.stopCount == 1 ? "" : "s") to \(plan.alightStop.name)\(plan.isLiveArrival ? "" : " (estimated)")"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer()
             DepartureTime(time: plan.departure, style: .short)
         }
-        step(symbol: "figure.walk", color: .orange,
-             title: "Walk \(plan.walkFromStop.travelTimeText) to \(destinationName)",
-             detail: "Arrive \(plan.arrival.formatted(date: .omitted, time: .shortened))")
+        step(
+            symbol: "figure.walk", color: .orange,
+            title: "Walk \(plan.walkFromStop.travelTimeText) to \(destinationName)",
+            detail: "Arrive \(plan.arrival.formatted(date: .omitted, time: .shortened))")
     }
 
     private func step(symbol: String, color: Color, title: String, detail: String) -> some View {

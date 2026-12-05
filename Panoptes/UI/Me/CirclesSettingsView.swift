@@ -61,10 +61,12 @@ struct CircleDetailView: View {
                         .onSubmit { Task { try? await circles.rename(circleID, to: name) } }
                 }
                 Section {
-                    Toggle("Share My Location", isOn: Binding(
-                        get: { circle.isSharing },
-                        set: { enabled in Task { await run { try await circles.setSharing(enabled, in: circleID) } } }
-                    ))
+                    Toggle(
+                        "Share My Location",
+                        isOn: Binding(
+                            get: { circle.isSharing },
+                            set: { enabled in Task { await run { try await circles.setSharing(enabled, in: circleID) } } }
+                        ))
                 } footer: {
                     Text("Pause to hide your location from this circle only.")
                 }
@@ -101,8 +103,10 @@ struct CircleDetailView: View {
             .contentMargins(.top, 4, for: .scrollContent)
             .onAppear { name = circle.name }
             .sheet(isPresented: $showInvite) { InviteSheet(circleID: circleID) }
-            .confirmationDialog(isOwner ? "Delete \(circle.name)?" : "Leave \(circle.name)?",
-                                isPresented: $confirmLeave, titleVisibility: .visible) {
+            .confirmationDialog(
+                isOwner ? "Delete \(circle.name)?" : "Leave \(circle.name)?",
+                isPresented: $confirmLeave, titleVisibility: .visible
+            ) {
                 Button(isOwner ? "Delete Circle" : "Leave Circle", role: .destructive) {
                     Task {
                         await run { try await circles.leave(circleID) }

@@ -67,8 +67,9 @@ final class ParkingMemory {
     }
 
     func park(at location: CLLocation) {
-        car = ParkedCar(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-                        horizontalAccuracy: max(location.horizontalAccuracy, 0), parkedAt: location.timestamp)
+        car = ParkedCar(
+            latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+            horizontalAccuracy: max(location.horizontalAccuracy, 0), parkedAt: location.timestamp)
         wasDriving = false
         lastDrivingFix = nil
         leftVehicleAt = nil

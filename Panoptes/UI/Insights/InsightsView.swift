@@ -37,9 +37,11 @@ struct InsightsView: View {
 
             if let report, !isWorking {
                 if report.isEmpty {
-                    ContentUnavailableView("No History", systemImage: "chart.bar.xaxis",
-                                           description: Text("Nothing was recorded in this period."))
-                        .listRowBackground(Color.clear)
+                    ContentUnavailableView(
+                        "No History", systemImage: "chart.bar.xaxis",
+                        description: Text("Nothing was recorded in this period.")
+                    )
+                    .listRowBackground(Color.clear)
                 } else {
                     distanceSection(report)
                     modesSection(report)
@@ -216,7 +218,8 @@ struct InsightsView: View {
     private func commuteSection(_ report: InsightsReport) -> some View {
         Section {
             if let commute = report.commute {
-                let first = name(commute.first.coordinate), second = name(commute.second.coordinate)
+                let first = name(commute.first.coordinate)
+                let second = name(commute.second.coordinate)
                 LabeledContent("Between") {
                     Text("\(first) and \(second)").multilineTextAlignment(.trailing)
                 }
@@ -371,7 +374,8 @@ struct InsightsView: View {
         var rows: [String: CityRow] = [:]
         for area in report.cities {
             guard let cached = namer.cached(near: area.coordinate),
-                  let city = cached.cityWithContext ?? cached.city else { continue }
+                let city = cached.cityWithContext ?? cached.city
+            else { continue }
             rows[city, default: CityRow(name: city, visits: 0, time: 0)].visits += area.visits
             rows[city]!.time += area.time
         }

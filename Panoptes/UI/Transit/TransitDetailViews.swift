@@ -31,7 +31,11 @@ struct StopDetailView: View {
                     }
                     .padding(.vertical, 4)
                     NavigationLink(value: TransitRoute.trip(.stop(stop.id))) {
-                        Label { Text("Route Options") } icon: { IconTile(symbol: "arrow.triangle.turn.up.right.diamond.fill", color: .blue) }
+                        Label {
+                            Text("Route Options")
+                        } icon: {
+                            IconTile(symbol: "arrow.triangle.turn.up.right.diamond.fill", color: .blue)
+                        }
                     }
                 }
 
@@ -67,9 +71,12 @@ struct StopDetailView: View {
             }
         }
         .onDisappear { if map.focusedStopID == stopID { map.focusedStopID = nil } }
-        .alert(reminderResult?.title ?? "", isPresented: Binding(
-            get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } }
-        )) {
+        .alert(
+            reminderResult?.title ?? "",
+            isPresented: Binding(
+                get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } }
+            )
+        ) {
             Button("OK") { reminderResult = nil }
         } message: {
             Text(reminderResult?.message ?? "")
@@ -90,7 +97,8 @@ struct ReminderResult {
             message = "You'll be reminded at \(time): a \(reminder.walkTime.travelTimeText) walk plus 2 minutes to spare."
         case .leaveNow(let walk):
             title = "Leave Now"
-            message = walk > 0
+            message =
+                walk > 0
                 ? "It's a \(walk.travelTimeText) walk to the stop, so it's already time to go."
                 : "It's already time to go."
         case .departed:
@@ -123,7 +131,9 @@ private struct DepartureRow: View {
                     if let reminder {
                         HStack(spacing: 4) {
                             Image(systemName: "bell.fill")
-                            Text("Leave by \(reminder.notifyAt.addingTimeInterval(TransitReminders.leaveBuffer), format: .dateTime.hour().minute())")
+                            Text(
+                                "Leave by \(reminder.notifyAt.addingTimeInterval(TransitReminders.leaveBuffer), format: .dateTime.hour().minute())"
+                            )
                         }
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -143,8 +153,10 @@ private struct DepartureRow: View {
             .contentShape(.rect)
         }
         .tint(.primary)
-        .confirmationDialog("\(departure.routeID) at \(departure.time.formatted(date: .omitted, time: .shortened))",
-                            isPresented: $showsActions, titleVisibility: .visible) {
+        .confirmationDialog(
+            "\(departure.routeID) at \(departure.time.formatted(date: .omitted, time: .shortened))",
+            isPresented: $showsActions, titleVisibility: .visible
+        ) {
             if let reminder {
                 Button("Cancel Reminder", role: .destructive) { transit.reminders.removeDeparture(id: reminder.id) }
             } else {

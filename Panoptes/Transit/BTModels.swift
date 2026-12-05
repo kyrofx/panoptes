@@ -5,8 +5,8 @@ import SwiftUI
 // That feed mixes strings and numbers for numeric fields, hence `FlexibleDouble`.
 
 nonisolated struct BTRoute: Identifiable, Hashable, Codable, Sendable {
-    let id: String          // short name, e.g. "HWA"
-    let name: String        // e.g. "Harding Avenue"
+    let id: String  // short name, e.g. "HWA"
+    let name: String  // e.g. "Harding Avenue"
     let colorHex: String
     let textColorHex: String
     let scheduleURL: URL?
@@ -16,7 +16,7 @@ nonisolated struct BTRoute: Identifiable, Hashable, Codable, Sendable {
 }
 
 nonisolated struct BTBus: Identifiable, Hashable, Sendable {
-    let id: String          // bus number
+    let id: String  // bus number
     let routeID: String
     let patternName: String
     let stopCode: String?
@@ -33,7 +33,7 @@ nonisolated struct BTBus: Identifiable, Hashable, Sendable {
 }
 
 nonisolated struct BTStop: Identifiable, Hashable, Codable, Sendable {
-    let id: String          // stop code
+    let id: String  // stop code
     let name: String
     let latitude: Double
     let longitude: Double

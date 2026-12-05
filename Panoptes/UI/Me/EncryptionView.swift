@@ -11,13 +11,17 @@ struct EncryptionView: View {
                     Label("End-to-End Encrypted", systemImage: "lock.shield.fill")
                         .font(.headline)
                         .foregroundStyle(.green)
-                    Text("Your location, places, pings, ETAs, SOS and trip details, and Talk audio are encrypted on this iPhone before they leave it. The Panoptes server only passes them along and can't read them.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "Your location, places, pings, ETAs, SOS and trip details, and Talk audio are encrypted on this iPhone before they leave it. The Panoptes server only passes them along and can't read them."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
             } footer: {
-                Text("Keys use ML-KEM-768 with X25519 (X-Wing) and are signed with ML-DSA-65 and Ed25519, so recordings of today's traffic stay private even against future quantum computers.")
+                Text(
+                    "Keys use ML-KEM-768 with X25519 (X-Wing) and are signed with ML-DSA-65 and Ed25519, so recordings of today's traffic stay private even against future quantum computers."
+                )
             }
 
             if let crypto = model.crypto {
@@ -43,7 +47,9 @@ struct EncryptionView: View {
                     } header: {
                         Text("Key Changes")
                     } footer: {
-                        Text("A new key usually means a new phone or a reinstall. If you didn't expect it, compare security codes before sharing anything sensitive.")
+                        Text(
+                            "A new key usually means a new phone or a reinstall. If you didn't expect it, compare security codes before sharing anything sensitive."
+                        )
                     }
                 }
 
@@ -143,7 +149,9 @@ struct SecurityCodeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
             } footer: {
-                Text("Compare these numbers with the ones on \(name)'s screen, in person or on a call you trust. If they match, only your devices and \(name)'s can read what you share with each other. The code changes when either of you adds or replaces a device.")
+                Text(
+                    "Compare these numbers with the ones on \(name)'s screen, in person or on a call you trust. If they match, only your devices and \(name)'s can read what you share with each other. The code changes when either of you adds or replaces a device."
+                )
             }
 
             if code != nil, let crypto = model.crypto {

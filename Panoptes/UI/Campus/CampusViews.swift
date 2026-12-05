@@ -18,8 +18,9 @@ struct CampusSection: View {
                 NavigationLink {
                     DiningView(detent: $detent)
                 } label: {
-                    CampusRowLabel(title: "Dining", symbol: "fork.knife", color: .orange,
-                                   detail: campus.hoursLoadedAt == nil ? nil : "\(campus.openCount(.dining)) open now")
+                    CampusRowLabel(
+                        title: "Dining", symbol: "fork.knife", color: .orange,
+                        detail: campus.hoursLoadedAt == nil ? nil : "\(campus.openCount(.dining)) open now")
                 }
                 NavigationLink {
                     CampusHoursView(detent: $detent)
@@ -35,7 +36,8 @@ struct CampusSection: View {
                     CampusRowLabel(title: "Parking Lots on Map", symbol: "parkingsign", color: .blue, detail: nil)
                 }
                 Link(destination: URL(string: "https://www.vt.edu/status.html")!) {
-                    CampusRowLabel(title: "Campus Status", symbol: "exclamationmark.bubble", color: .red, detail: "Closings, delays and VT Alerts")
+                    CampusRowLabel(
+                        title: "Campus Status", symbol: "exclamationmark.bubble", color: .red, detail: "Closings, delays and VT Alerts")
                 }
                 .tint(.primary)
             } header: {
@@ -130,8 +132,9 @@ struct DiningView: View {
                 if campus.isLoadingHours && campus.units(.dining).isEmpty {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if campus.hoursFailed {
-                    ContentUnavailableView("Can't Load Dining Hours", systemImage: "wifi.slash",
-                                           description: Text("Virginia Tech's hours service didn't respond. Pull to try again."))
+                    ContentUnavailableView(
+                        "Can't Load Dining Hours", systemImage: "wifi.slash",
+                        description: Text("Virginia Tech's hours service didn't respond. Pull to try again."))
                 } else {
                     ContentUnavailableView(openOnly ? "Nothing Open Right Now" : "No Dining Hours Today", systemImage: "fork.knife")
                 }
@@ -249,7 +252,8 @@ struct CampusUnitView: View {
                         }
                     }
                 }
-                Section {} footer: {
+                Section {
+                } footer: {
                     Text("From Virginia Tech Dining Services. Check allergens with staff; recipes and suppliers can change.")
                 }
             }
@@ -266,7 +270,8 @@ struct CampusUnitView: View {
             menu = try await model.campus.menu(for: unit)
             // Start on the meal being served now, if the hours name it.
             if let current = unit.currentPeriod()?.label.lowercased(),
-               let match = menu?.meals.first(where: { current.contains($0.name.lowercased()) || $0.name.lowercased().contains(current) }) {
+                let match = menu?.meals.first(where: { current.contains($0.name.lowercased()) || $0.name.lowercased().contains(current) })
+            {
                 meal = match.name
             }
         } catch {
@@ -355,7 +360,9 @@ struct CampusHoursView: View {
                 }
             } footer: {
                 if !units.isEmpty {
-                    Text(kind == .library ? "From University Libraries." : "From Virginia Tech's hours service. Holiday and event hours may differ.")
+                    Text(
+                        kind == .library
+                            ? "From University Libraries." : "From Virginia Tech's hours service. Holiday and event hours may differ.")
                 }
             }
         }
@@ -398,7 +405,9 @@ struct BuildingSearchView: View {
                                     if let use = building.use { Text(use) }
                                     if let me = location.location {
                                         if building.use != nil { Text("·") }
-                                        Text(Format.distance(me.distance(from: CLLocation(latitude: building.latitude, longitude: building.longitude))))
+                                        Text(
+                                            Format.distance(
+                                                me.distance(from: CLLocation(latitude: building.latitude, longitude: building.longitude))))
                                     }
                                 }
                                 .font(.subheadline)

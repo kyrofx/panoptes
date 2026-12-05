@@ -97,14 +97,18 @@ private struct SignInStep: View {
                     .padding(.top, 48)
 
                     VStack(alignment: .leading, spacing: 22) {
-                        FeatureRow(symbol: "person.2.fill", color: .blue, title: "Private Circles",
-                                   detail: "Share your live location only with the people you choose.")
-                        FeatureRow(symbol: "mappin.and.ellipse", color: .red, title: "Places",
-                                   detail: "Get notified when someone arrives or leaves.")
-                        FeatureRow(symbol: "bus.fill", color: .orange, title: "Blacksburg Transit",
-                                   detail: "Live buses, stops and arrival times.")
-                        FeatureRow(symbol: "lock.fill", color: .green, title: "Private by Default",
-                                   detail: "Your history stays on your devices and your iCloud.")
+                        FeatureRow(
+                            symbol: "person.2.fill", color: .blue, title: "Private Circles",
+                            detail: "Share your live location only with the people you choose.")
+                        FeatureRow(
+                            symbol: "mappin.and.ellipse", color: .red, title: "Places",
+                            detail: "Get notified when someone arrives or leaves.")
+                        FeatureRow(
+                            symbol: "bus.fill", color: .orange, title: "Blacksburg Transit",
+                            detail: "Live buses, stops and arrival times.")
+                        FeatureRow(
+                            symbol: "lock.fill", color: .green, title: "Private by Default",
+                            detail: "Your history stays on your devices and your iCloud.")
                     }
                     .padding(.horizontal, 8)
                 }
@@ -214,12 +218,15 @@ private struct LocationStep: View {
                             .multilineTextAlignment(.center)
                     }
                     VStack(alignment: .leading, spacing: 22) {
-                        FeatureRow(symbol: "clock.arrow.circlepath", color: .blue, title: "Choose “Always”",
-                                   detail: "Keeps your circles up to date and place alerts working when Panoptes is closed.")
-                        FeatureRow(symbol: "battery.75percent", color: .green, title: "Battery Friendly",
-                                   detail: "Updates slow down automatically while you're still.")
-                        FeatureRow(symbol: "pause.circle.fill", color: .orange, title: "You're in Control",
-                                   detail: "Pause sharing for any circle, any time.")
+                        FeatureRow(
+                            symbol: "clock.arrow.circlepath", color: .blue, title: "Choose “Always”",
+                            detail: "Keeps your circles up to date and place alerts working when Panoptes is closed.")
+                        FeatureRow(
+                            symbol: "battery.75percent", color: .green, title: "Battery Friendly",
+                            detail: "Updates slow down automatically while you're still.")
+                        FeatureRow(
+                            symbol: "pause.circle.fill", color: .orange, title: "You're in Control",
+                            detail: "Pause sharing for any circle, any time.")
                     }
                     .padding(.horizontal, 8)
                 }
@@ -266,7 +273,10 @@ private struct CircleStep: View {
     @State private var error: String?
     @FocusState private var focused: Bool
 
-    enum Mode: String, CaseIterable { case create = "Create", join = "Join" }
+    enum Mode: String, CaseIterable {
+        case create = "Create"
+        case join = "Join"
+    }
 
     var body: some View {
         VStack(spacing: 0) {

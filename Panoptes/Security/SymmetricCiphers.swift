@@ -15,16 +15,18 @@ nonisolated enum LinkCipher {
 
     static func key(from url: URL) -> Data? {
         guard let fragment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.fragment,
-              fragment.hasPrefix("k="), let key = Data(base64URLEncoded: String(fragment.dropFirst(2))),
-              key.count == 32 else { return nil }
+            fragment.hasPrefix("k="), let key = Data(base64URLEncoded: String(fragment.dropFirst(2))),
+            key.count == 32
+        else { return nil }
         return key
     }
 
     /// `linkCode` is the link's last path segment, the only identifier the web viewer knows.
     static func seal(_ plaintext: Data, key: Data, linkCode: String) throws -> SymmetricBox {
         let nonce = Data.random(count: 12)
-        let box = try AES.GCM.seal(plaintext, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
-                                   authenticating: aad(linkCode))
+        let box = try AES.GCM.seal(
+            plaintext, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
+            authenticating: aad(linkCode))
         return SymmetricBox(nonce: nonce, ciphertext: box.ciphertext + box.tag)
     }
 
@@ -46,8 +48,9 @@ nonisolated enum FrameCipher {
 
     static func seal(_ frame: Data, key: Data, sessionId: String, seq: Int) throws -> SymmetricBox {
         let nonce = Data.random(count: 12)
-        let box = try AES.GCM.seal(frame, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
-                                   authenticating: aad(sessionId: sessionId, seq: seq))
+        let box = try AES.GCM.seal(
+            frame, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce),
+            authenticating: aad(sessionId: sessionId, seq: seq))
         return SymmetricBox(nonce: nonce, ciphertext: box.ciphertext + box.tag)
     }
 
@@ -65,9 +68,10 @@ nonisolated enum FrameCipher {
     static func openRaw(_ box: SymmetricBox, key: SymmetricKey, aad: Data) throws -> Data {
         guard box.nonce.count == 12, box.ciphertext.count >= 16 else { throw E2EEError.malformed("box") }
         let tagStart = box.ciphertext.endIndex - 16
-        let sealed = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: box.nonce),
-                                           ciphertext: box.ciphertext[box.ciphertext.startIndex..<tagStart],
-                                           tag: box.ciphertext[tagStart...])
+        let sealed = try AES.GCM.SealedBox(
+            nonce: AES.GCM.Nonce(data: box.nonce),
+            ciphertext: box.ciphertext[box.ciphertext.startIndex..<tagStart],
+            tag: box.ciphertext[tagStart...])
         return try AES.GCM.open(sealed, using: key, authenticating: aad)
     }
 }

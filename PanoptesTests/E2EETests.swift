@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Testing
+
 @testable import Panoptes
 
 /// In-memory stand-in for the server's key directory and grant mailbox.
@@ -290,8 +291,12 @@ struct E2EETests {
     }
 
     @Test func transcriptFieldsCannotBeShifted() {
-        var a = Transcript("x"); a.append("ab"); a.append("c")
-        var b = Transcript("x"); b.append("a"); b.append("bc")
+        var a = Transcript("x")
+        a.append("ab")
+        a.append("c")
+        var b = Transcript("x")
+        b.append("a")
+        b.append("bc")
         #expect(a.bytes != b.bytes)
     }
 }

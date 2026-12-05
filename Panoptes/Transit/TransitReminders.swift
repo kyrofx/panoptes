@@ -35,7 +35,9 @@ final class TransitReminders {
     private(set) var getOff: GetOffReminder? = TransitReminders.load(GetOffReminder.self, key: "transit.getOff") {
         didSet { Self.store(getOff, key: "transit.getOff") }
     }
-    private(set) var departures: [DepartureReminder] = TransitReminders.load([DepartureReminder].self, key: "transit.departureReminders") ?? [] {
+    private(set) var departures: [DepartureReminder] =
+        TransitReminders.load([DepartureReminder].self, key: "transit.departureReminders") ?? []
+    {
         didSet { Self.store(departures, key: "transit.departureReminders") }
     }
 
@@ -60,9 +62,10 @@ final class TransitReminders {
     func setGetOff(at stop: BTStop, previousStop: BTStop?, routeID: String?, from location: CLLocation?) async {
         _ = await NotificationService.requestAuthorization()
         let distance = location.map { $0.distance(from: stop.location) } ?? .greatestFiniteMagnitude
-        getOff = GetOffReminder(stopID: stop.id, stopName: stop.name, routeID: routeID,
-                                previousStopID: previousStop?.id, createdAt: .now,
-                                isArmed: distance > Self.getOffDistance + 50)
+        getOff = GetOffReminder(
+            stopID: stop.id, stopName: stop.name, routeID: routeID,
+            previousStopID: previousStop?.id, createdAt: .now,
+            isArmed: distance > Self.getOffDistance + 50)
     }
 
     func cancelGetOff() {
@@ -91,7 +94,8 @@ final class TransitReminders {
         // Loops pass close to a stop on the opposite leg (across the street). Moving away from
         // the direction the bus arrives from means this isn't the approach yet.
         if !nearPrevious, let previous, fix.course >= 0, fix.speed > 2,
-           Geo.headingDifference(fix.course, previous.coordinate.bearing(to: stop.coordinate)) > 100 {
+            Geo.headingDifference(fix.course, previous.coordinate.bearing(to: stop.coordinate)) > 100
+        {
             return
         }
 
@@ -114,8 +118,10 @@ final class TransitReminders {
     }
 
     func reminder(for departure: BTDeparture, stopID: String) -> DepartureReminder? {
-        departures.first { $0.stopID == stopID && $0.routeID == departure.routeID && $0.patternName == departure.patternName
-            && abs($0.departure.timeIntervalSince(departure.time)) < 5 * 60 }
+        departures.first {
+            $0.stopID == stopID && $0.routeID == departure.routeID && $0.patternName == departure.patternName
+                && abs($0.departure.timeIntervalSince(departure.time)) < 5 * 60
+        }
     }
 
     /// Schedules a notification at departure time minus the walk to the stop (MapKit walking ETA)
@@ -174,8 +180,9 @@ final class TransitReminders {
         let interval = max(1, immediately ? 1 : reminder.notifyAt.timeIntervalSinceNow)
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         // Same identifier: re-adding replaces the pending notification.
-        UNUserNotificationCenter.current().add(UNNotificationRequest(
-            identifier: Self.departureID(reminder.id), content: content, trigger: trigger))
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(
+                identifier: Self.departureID(reminder.id), content: content, trigger: trigger))
     }
 
     // MARK: Storage

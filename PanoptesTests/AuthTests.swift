@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Panoptes
 
 struct AuthTests {
@@ -28,12 +29,14 @@ struct AuthTests {
     @Test func multipleAudiencesRequireMatchingAzp() throws {
         let noAzp = try claims(#"{"iss":"https://auth.kyro.dog","sub":"u1","aud":["panoptes","x"],"exp":\#(future),"nonce":"n"}"#)
         #expect(!noAzp.isValid(issuer: "https://auth.kyro.dog", clientID: "panoptes", nonce: "n"))
-        let azp = try claims(#"{"iss":"https://auth.kyro.dog","sub":"u1","aud":["panoptes","x"],"azp":"panoptes","exp":\#(future),"nonce":"n"}"#)
+        let azp = try claims(
+            #"{"iss":"https://auth.kyro.dog","sub":"u1","aud":["panoptes","x"],"azp":"panoptes","exp":\#(future),"nonce":"n"}"#)
         #expect(azp.isValid(issuer: "https://auth.kyro.dog", clientID: "panoptes", nonce: "n"))
     }
 
     @Test func pkceVerifierIsLongAndRandom() {
-        let a = PKCE.verifier(), b = PKCE.verifier()
+        let a = PKCE.verifier()
+        let b = PKCE.verifier()
         #expect(a.count >= 43)
         #expect(a != b)
     }

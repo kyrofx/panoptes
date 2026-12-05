@@ -140,8 +140,10 @@ final class CircleStore {
     /// `force` skips the change threshold, for answering "where are you?". During an SOS
     /// (`emergency`) every fix is sent, even with sharing off; the server forwards it to
     /// the SOS contacts.
-    func publish(_ location: CLLocation, device: DeviceMonitor, activity: MotionActivity? = nil,
-                 force: Bool = false, emergency: Bool = false) {
+    func publish(
+        _ location: CLLocation, device: DeviceMonitor, activity: MotionActivity? = nil,
+        force: Bool = false, emergency: Bool = false
+    ) {
         guard emergency || (isSharingLocation && circles.contains(where: \.isSharing)) else { return }
         let report = LocationReport(
             latitude: location.coordinate.latitude,

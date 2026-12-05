@@ -80,9 +80,11 @@ struct RideDetailView: View {
                     Text("Tap the bell to be reminded about one stop before yours.")
                 }
             } else {
-                ContentUnavailableView("Not on a Bus", systemImage: "bus",
-                                       description: Text("Panoptes notices when you're riding a Blacksburg Transit bus."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView(
+                    "Not on a Bus", systemImage: "bus",
+                    description: Text("Panoptes notices when you're riding a Blacksburg Transit bus.")
+                )
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.insetGrouped)

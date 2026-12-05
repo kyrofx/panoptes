@@ -51,7 +51,10 @@ final class TalkService {
         #if targetEnvironment(simulator)
         return
         #else
-        guard !isDemo, ptt == nil else { ptt?.join(name: circleName); return }
+        guard !isDemo, ptt == nil else {
+            ptt?.join(name: circleName)
+            return
+        }
         let channel = PTTChannel { [weak self] event in
             Task { @MainActor in self?.handle(event) }
         }
@@ -120,8 +123,10 @@ final class TalkService {
 
     private func beginSession(to recipient: Recipient, name: String) {
         let id = UUID().uuidString
-        backend.sendTalk(start: TalkStart(sessionId: id, fromUserId: circles.meID, circleId: recipient.circleId,
-                                          toUserIds: recipient.userId.map { [$0] }, sampleRate: 16_000))
+        backend.sendTalk(
+            start: TalkStart(
+                sessionId: id, fromUserId: circles.meID, circleId: recipient.circleId,
+                toUserIds: recipient.userId.map { [$0] }, sampleRate: 16_000))
         outgoing = (id, 0)
         transmittingTo = name
     }
@@ -139,9 +144,13 @@ final class TalkService {
         let engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, let tap = TalkAudioCodec.makeTap(from: format, deliver: { [weak self] data in
-            Task { @MainActor in self?.sendChunk(data) }
-        }) else { return }
+        guard format.sampleRate > 0,
+            let tap = TalkAudioCodec.makeTap(
+                from: format,
+                deliver: { [weak self] data in
+                    Task { @MainActor in self?.sendChunk(data) }
+                })
+        else { return }
         input.installTap(onBus: 0, bufferSize: 3200, format: format, block: tap)
         do {
             try engine.start()
@@ -204,13 +213,17 @@ final class TalkService {
 
     /// Plays everything queued, then clears the speaker.
     private func finishReceiving(_ session: String) {
-        guard playbackReady else { endReceiving(session); return }
+        guard playbackReady else {
+            endReceiving(session)
+            return
+        }
         let silence = AVAudioPCMBuffer(pcmFormat: TalkAudioCodec.playFormat, frameCapacity: 800)!
         silence.frameLength = 800
-        player.scheduleBuffer(silence, completionCallbackType: .dataPlayedBack,
-                              completionHandler: TalkAudioCodec.completion { [weak self] in
-            Task { @MainActor in self?.endReceiving(session) }
-        })
+        player.scheduleBuffer(
+            silence, completionCallbackType: .dataPlayedBack,
+            completionHandler: TalkAudioCodec.completion { [weak self] in
+                Task { @MainActor in self?.endReceiving(session) }
+            })
     }
 
     private func endReceiving(_ session: String) {
@@ -257,7 +270,10 @@ final class TalkService {
     private func playDemoReply(session: String) async {
         let replies = ["Got it, see you in a few.", "On my way now.", "Sounds good. I'm by the library."]
         let buffers = await TalkAudioCodec.speak(replies.randomElement()!)
-        guard incomingSession == session, let first = buffers.first else { endReceiving(session); return }
+        guard incomingSession == session, let first = buffers.first else {
+            endReceiving(session)
+            return
+        }
         // Speech comes in its own format; play it through a second spatial node.
         let voice = AVAudioPlayerNode()
         playback.attach(voice)
@@ -267,13 +283,14 @@ final class TalkService {
         if !playback.isRunning { try? playback.start() }
         for (index, buffer) in buffers.enumerated() {
             if index == buffers.count - 1 {
-                voice.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack,
-                                     completionHandler: TalkAudioCodec.completion { [weak self] in
-                    Task { @MainActor in
-                        self?.playback.detach(voice)
-                        self?.endReceiving(session)
-                    }
-                })
+                voice.scheduleBuffer(
+                    buffer, completionCallbackType: .dataPlayedBack,
+                    completionHandler: TalkAudioCodec.completion { [weak self] in
+                        Task { @MainActor in
+                            self?.playback.detach(voice)
+                            self?.endReceiving(session)
+                        }
+                    })
             } else {
                 voice.scheduleBuffer(buffer, completionHandler: nil)
             }

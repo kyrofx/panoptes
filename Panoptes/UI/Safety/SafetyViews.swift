@@ -53,12 +53,17 @@ struct CheckInView: View {
                         } label: {
                             HStack {
                                 Label("Start Timer", systemImage: "timer")
-                                if isWorking { Spacer(); ProgressView() }
+                                if isWorking {
+                                    Spacer()
+                                    ProgressView()
+                                }
                             }
                         }
                         .disabled(isWorking)
                     } footer: {
-                        Text("You'll be reminded before it runs out. If you don't check in, \(Self.recipientText(safety)) will be alerted with your last location.")
+                        Text(
+                            "You'll be reminded before it runs out. If you don't check in, \(Self.recipientText(safety)) will be alerted with your last location."
+                        )
                     }
                 }
                 if let error = safety.lastError {
@@ -143,12 +148,17 @@ struct SafeTripView: View {
                         } label: {
                             HStack {
                                 Label("Start Trip", systemImage: "figure.walk.motion")
-                                if isStarting { Spacer(); ProgressView() }
+                                if isStarting {
+                                    Spacer()
+                                    ProgressView()
+                                }
                             }
                         }
                         .disabled(destination == nil || isStarting)
                     } footer: {
-                        Text("\(CheckInView.recipientText(safety)) \(safety.recipients.count == 1 ? "is" : "are") told when you start, if you leave the route, stop for 10 minutes or run late, and when you arrive.")
+                        Text(
+                            "\(CheckInView.recipientText(safety)) \(safety.recipients.count == 1 ? "is" : "are") told when you start, if you leave the route, stop for 10 minutes or run late, and when you arrive."
+                        )
                     }
                 }
                 if let error = safety.lastError {
@@ -191,9 +201,10 @@ struct SafetySettingsView: View {
                 } header: {
                     Text("Panoptes Contacts")
                 } footer: {
-                    Text(safety.contactIDs.isEmpty
-                         ? "Everyone in your circles gets SOS, check-in, trip and battery alerts. Tap people to choose instead."
-                         : "Only the people checked get SOS, check-in, trip and battery alerts.")
+                    Text(
+                        safety.contactIDs.isEmpty
+                            ? "Everyone in your circles gets SOS, check-in, trip and battery alerts. Tap people to choose instead."
+                            : "Only the people checked get SOS, check-in, trip and battery alerts.")
                 }
 
                 Section {
@@ -216,7 +227,9 @@ struct SafetySettingsView: View {
                     NavigationLink {
                         EmergencyInfoView()
                     } label: {
-                        LabeledContent("Emergency Info", value: safety.emergencyInfo.isEmpty ? "Not Set" : safety.emergencyInfo.fullName.nonEmpty ?? "Set")
+                        LabeledContent(
+                            "Emergency Info",
+                            value: safety.emergencyInfo.isEmpty ? "Not Set" : safety.emergencyInfo.fullName.nonEmpty ?? "Set")
                     }
                     Toggle("Include with SOS", isOn: $safety.shareEmergencyInfo)
                 } footer: {
@@ -240,7 +253,9 @@ struct SafetySettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("While you're driving, a hard impact followed by a stop starts a 30-second countdown before your contacts are alerted. It can miss crashes and can trigger by mistake; it doesn't replace Crash Detection in iOS.")
+                    Text(
+                        "While you're driving, a hard impact followed by a stop starts a 30-second countdown before your contacts are alerted. It can miss crashes and can trigger by mistake; it doesn't replace Crash Detection in iOS."
+                    )
                 }
             }
             .listStyle(.insetGrouped)

@@ -32,10 +32,12 @@ struct HomeView: View {
             .fullScreenCover(isPresented: Bindable(SOSLauncher.shared).isRequested) {
                 SOSView().environment(model)
             }
-            .fullScreenCover(isPresented: Binding(
-                get: { model.safety?.crashDeadline != nil },
-                set: { if !$0 { model.safety?.cancelCrashCountdown() } }
-            )) {
+            .fullScreenCover(
+                isPresented: Binding(
+                    get: { model.safety?.crashDeadline != nil },
+                    set: { if !$0 { model.safety?.cancelCrashCountdown() } }
+                )
+            ) {
                 if let deadline = model.safety?.crashDeadline {
                     CrashCheckView(deadline: deadline).environment(model)
                 }

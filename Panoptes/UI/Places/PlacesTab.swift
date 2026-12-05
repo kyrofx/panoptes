@@ -48,7 +48,8 @@ struct PlacesTab: View {
                                 .onDelete(perform: delete)
                             } footer: {
                                 if places.count > GeofenceService.maxConditions {
-                                    Text("iOS can watch \(GeofenceService.maxConditions) places at once. Panoptes watches the nearest ones.")
+                                    Text(
+                                        "iOS can watch \(GeofenceService.maxConditions) places at once. Panoptes watches the nearest ones.")
                                 }
                             }
                         }

@@ -80,9 +80,12 @@ struct SOSView: View {
                     Button {
                         textContacts()
                     } label: {
-                        Label("Text \(safety.phoneContacts.count == 1 ? safety.phoneContacts[0].name : "Phone Contacts")", systemImage: "message.fill")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
+                        Label(
+                            "Text \(safety.phoneContacts.count == 1 ? safety.phoneContacts[0].name : "Phone Contacts")",
+                            systemImage: "message.fill"
+                        )
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
                     }
                     .buttonStyle(.glass)
                 }
@@ -176,7 +179,9 @@ struct SOSView: View {
             .frame(width: 210, height: 210)
             .phaseAnimator([false, true]) { view, phase in
                 view.scaleEffect(phase ? 1.03 : 0.97)
-            } animation: { _ in .easeInOut(duration: 1) }
+            } animation: { _ in
+                .easeInOut(duration: 1)
+            }
             Text("SOS Active").font(.title2.bold())
         }
     }

@@ -28,12 +28,13 @@ nonisolated enum InsightsPeriod: String, CaseIterable, Identifiable, Sendable {
 
     func interval(now: Date, firstSample: Date?, calendar: Calendar) -> DateInterval {
         let today = calendar.startOfDay(for: now)
-        let start: Date = switch self {
-        case .week: calendar.date(byAdding: .day, value: -6, to: today)!
-        case .month: calendar.date(byAdding: .day, value: -29, to: today)!
-        case .year: calendar.date(byAdding: .month, value: -11, to: calendar.dateInterval(of: .month, for: today)!.start)!
-        case .all: calendar.startOfDay(for: min(firstSample ?? today, today))
-        }
+        let start: Date =
+            switch self {
+            case .week: calendar.date(byAdding: .day, value: -6, to: today)!
+            case .month: calendar.date(byAdding: .day, value: -29, to: today)!
+            case .year: calendar.date(byAdding: .month, value: -11, to: calendar.dateInterval(of: .month, for: today)!.start)!
+            case .all: calendar.startOfDay(for: min(firstSample ?? today, today))
+            }
         return DateInterval(start: start, end: max(now, start))
     }
 }
@@ -166,7 +167,8 @@ nonisolated struct InsightsReport: Sendable {
     /// Points inside the interval (binary search; points are sorted by time).
     static func slice(_ points: [HistoryPoint], in interval: DateInterval) -> ArraySlice<HistoryPoint> {
         func lowerBound(_ date: Date) -> Int {
-            var low = 0, high = points.count
+            var low = 0
+            var high = points.count
             while low < high {
                 let mid = (low + high) / 2
                 if points[mid].timestamp < date { low = mid + 1 } else { high = mid }
@@ -206,7 +208,8 @@ nonisolated struct InsightsReport: Sendable {
         for stay in stays {
             guard let id = stay.placeID else { continue }
             let place = analysis.places[id]
-            totals[id, default: PlaceTime(placeID: id, latitude: place.latitude, longitude: place.longitude, time: 0, visits: 0)].time += stay.duration
+            totals[id, default: PlaceTime(placeID: id, latitude: place.latitude, longitude: place.longitude, time: 0, visits: 0)].time +=
+                stay.duration
             totals[id]!.visits += 1
         }
         return totals.values.sorted { $0.time > $1.time }
@@ -214,7 +217,10 @@ nonisolated struct InsightsReport: Sendable {
 
     /// Counts points in ~170 m squares and keeps the busiest few hundred.
     static func heat(_ points: ArraySlice<HistoryPoint>, maxCells: Int = 500) -> (cells: [HeatCell], focus: [CLLocationCoordinate2D]) {
-        struct Key: Hashable { var row: Int; var column: Int }
+        struct Key: Hashable {
+            var row: Int
+            var column: Int
+        }
         let step = 0.0015
         var counts: [Key: Int] = [:]
         for point in points {
@@ -235,9 +241,10 @@ nonisolated struct InsightsReport: Sendable {
                 CLLocationCoordinate2D(latitude: lat0, longitude: lon0 + lonStep),
             ]
             let intensity = peak > 1 ? log(Double(item.value)) / log(Double(peak)) : 1
-            return HeatCell(id: index, corners: corners,
-                            center: .init(latitude: lat0 + step / 2, longitude: lon0 + lonStep / 2),
-                            count: item.value, intensity: max(0.08, intensity))
+            return HeatCell(
+                id: index, corners: corners,
+                center: .init(latitude: lat0 + step / 2, longitude: lon0 + lonStep / 2),
+                count: item.value, intensity: max(0.08, intensity))
         }
         let center = cells[0].center
         let focus = cells.filter { Haversine.distance($0.center, center) < 3000 }.flatMap(\.corners)
@@ -247,7 +254,10 @@ nonisolated struct InsightsReport: Sendable {
     /// Groups stays into ~5 km areas. One reverse-geocode per area keeps MapKit's
     /// rate limit happy.
     static func cities(_ stays: [TimelineStay]) -> [CityCandidate] {
-        struct Key: Hashable { var row: Int; var column: Int }
+        struct Key: Hashable {
+            var row: Int
+            var column: Int
+        }
         var areas: [Key: (best: TimelineStay, time: TimeInterval, visits: Int)] = [:]
         for stay in stays {
             let key = Key(row: Int((stay.latitude / 0.05).rounded(.down)), column: Int((stay.longitude / 0.05).rounded(.down)))
@@ -270,12 +280,14 @@ nonisolated struct InsightsReport: Sendable {
     static func commute(_ entries: [TimelineEntry], places: [PlaceTime], calendar: Calendar) -> CommuteStats? {
         let ranked = places.sorted { $0.visits > $1.visits }
         guard ranked.count >= 2, ranked[1].visits >= 3 else { return nil }
-        let first = ranked[0], second = ranked[1]
+        let first = ranked[0]
+        let second = ranked[1]
         let stays = entries.compactMap(\.stay)
         var trips: [CommuteTrip] = []
         for (a, b) in zip(stays, stays.dropFirst()) {
             guard let from = a.placeID, let to = b.placeID,
-                  Set([from, to]) == Set([first.placeID, second.placeID]) else { continue }
+                Set([from, to]) == Set([first.placeID, second.placeID])
+            else { continue }
             let weekday = calendar.component(.weekday, from: a.end)
             let duration = b.start.timeIntervalSince(a.end)
             guard (2...6).contains(weekday), duration > 0, duration < 2 * 3600 else { continue }
@@ -288,7 +300,8 @@ nonisolated struct InsightsReport: Sendable {
         var trend: TimeInterval?
         if trips.count >= 4 {
             let half = trips.count / 2
-            let earlier = trips.prefix(half).map(\.duration), recent = trips.suffix(trips.count - half).map(\.duration)
+            let earlier = trips.prefix(half).map(\.duration)
+            let recent = trips.suffix(trips.count - half).map(\.duration)
             trend = recent.reduce(0, +) / Double(recent.count) - earlier.reduce(0, +) / Double(earlier.count)
         }
         return CommuteStats(first: first, second: second, trips: trips, average: average, median: median, trend: trend)
@@ -298,8 +311,9 @@ nonisolated struct InsightsReport: Sendable {
         let transit = trips.filter { $0.mode == .transit }
         let duration = transit.reduce(0) { $0 + $1.duration }
         let all = trips.reduce(0) { $0 + $1.duration }
-        return TransitStats(trips: transit.count, duration: duration,
-                            distance: transit.reduce(0) { $0 + $1.distance },
-                            share: all > 0 ? duration / all : 0)
+        return TransitStats(
+            trips: transit.count, duration: duration,
+            distance: transit.reduce(0) { $0 + $1.distance },
+            share: all > 0 ? duration / all : 0)
     }
 }

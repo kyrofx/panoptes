@@ -43,19 +43,25 @@ struct CatchBusView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Walk \(best.walkTime.travelTimeText) to \(best.stop.name); the bus arrives in \(busMinutes) min")
                                     .font(.headline)
-                                Text(best.isLive ? "Arrival predicted by Blacksburg Transit." : "Arrival estimated from the bus's position.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                Text(
+                                    best.isLive ? "Arrival predicted by Blacksburg Transit." : "Arrival estimated from the bus's position."
+                                )
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 2)
                         }
                         Button {
-                            Directions.openInMaps(to: best.stop.coordinate, name: best.stop.name, mode: MKLaunchOptionsDirectionsModeWalking)
+                            Directions.openInMaps(
+                                to: best.stop.coordinate, name: best.stop.name, mode: MKLaunchOptionsDirectionsModeWalking)
                         } label: {
                             Label("Walking Directions", systemImage: "figure.walk")
                         }
                     } else if isLoading {
-                        HStack { ProgressView(); Text("Finding a stop ahead of the bus…").foregroundStyle(.secondary) }
+                        HStack {
+                            ProgressView()
+                            Text("Finding a stop ahead of the bus…").foregroundStyle(.secondary)
+                        }
                     } else if plan?.options.isEmpty ?? true {
                         Text("None of the bus's next stops are within walking distance.").foregroundStyle(.secondary)
                     } else {
@@ -71,9 +77,11 @@ struct CatchBusView: View {
                     }
                 }
             } else {
-                ContentUnavailableView("Not on a Bus", systemImage: "bus",
-                                       description: Text("\(name) doesn't seem to be riding a Blacksburg Transit bus right now."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView(
+                    "Not on a Bus", systemImage: "bus",
+                    description: Text("\(name) doesn't seem to be riding a Blacksburg Transit bus right now.")
+                )
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.insetGrouped)
@@ -161,7 +169,11 @@ struct MemberTransitSection: View {
                 Button {
                     open(.trip(.member(memberID)))
                 } label: {
-                    Label { Text("Route Options") } icon: { IconTile(symbol: "arrow.triangle.turn.up.right.diamond.fill", color: .blue) }
+                    Label {
+                        Text("Route Options")
+                    } icon: {
+                        IconTile(symbol: "arrow.triangle.turn.up.right.diamond.fill", color: .blue)
+                    }
                 }
                 if let bus {
                     Button {

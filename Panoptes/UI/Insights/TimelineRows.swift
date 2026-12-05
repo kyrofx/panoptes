@@ -59,7 +59,8 @@ struct StayRow: View {
     }
 
     private var detail: String {
-        let times = stay.isOngoing
+        let times =
+            stay.isOngoing
             ? "Since \(stay.start.formatted(date: .omitted, time: .shortened))"
             : InsightsFormat.timeRange(stay.start, stay.end)
         let text = "\(times) · \(InsightsFormat.duration(stay.duration))"

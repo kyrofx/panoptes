@@ -128,8 +128,10 @@ final class KeyDirectory {
 
     /// A 60-digit code two people compare in person. It covers every device key of both users,
     /// so it changes when either adds or replaces a device.
-    static func safetyNumber(_ a: (userId: String, keys: [DeviceKeyBundle]),
-                             _ b: (userId: String, keys: [DeviceKeyBundle])) -> String {
+    static func safetyNumber(
+        _ a: (userId: String, keys: [DeviceKeyBundle]),
+        _ b: (userId: String, keys: [DeviceKeyBundle])
+    ) -> String {
         func half(_ party: (userId: String, keys: [DeviceKeyBundle])) -> String {
             var transcript = Transcript(CryptoLabel.safetyNumber)
             transcript.append(party.userId)
@@ -138,7 +140,7 @@ final class KeyDirectory {
             // Iterate the hash to make finding a colliding key set expensive.
             for _ in 0..<1024 { digest = Data(SHA512.hash(data: digest + transcript.bytes)) }
             return stride(from: 0, to: 30, by: 5).map { offset -> String in
-                let chunk = digest[digest.startIndex + offset ..< digest.startIndex + offset + 5]
+                let chunk = digest[digest.startIndex + offset..<digest.startIndex + offset + 5]
                 let value = chunk.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) } % 100_000
                 return String(format: "%05llu", value)
             }.joined()

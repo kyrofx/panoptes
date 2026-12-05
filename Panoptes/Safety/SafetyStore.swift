@@ -18,7 +18,10 @@ final class SafetyStore {
 
     /// Panoptes users who receive SOS, check-in, trip and battery alerts. Empty = everyone in my circles.
     var contactIDs: [String] = UserDefaults.standard.stringArray(forKey: "safety.contacts") ?? [] {
-        didSet { UserDefaults.standard.set(contactIDs, forKey: "safety.contacts"); syncPreferences() }
+        didSet {
+            UserDefaults.standard.set(contactIDs, forKey: "safety.contacts")
+            syncPreferences()
+        }
     }
     var phoneContacts: [PhoneContact] = Keychain.load([PhoneContact].self, for: "safety.phoneContacts") ?? [] {
         didSet { try? Keychain.save(phoneContacts, for: "safety.phoneContacts") }
@@ -30,14 +33,23 @@ final class SafetyStore {
         didSet { UserDefaults.standard.set(shareEmergencyInfo, forKey: "safety.shareInfo") }
     }
     var lowBatteryAlerts: Bool = UserDefaults.standard.object(forKey: "safety.lowBattery") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(lowBatteryAlerts, forKey: "safety.lowBattery"); syncPreferences() }
+        didSet {
+            UserDefaults.standard.set(lowBatteryAlerts, forKey: "safety.lowBattery")
+            syncPreferences()
+        }
     }
     var connectivityAlerts: Bool = UserDefaults.standard.bool(forKey: "safety.connectivity") {
-        didSet { UserDefaults.standard.set(connectivityAlerts, forKey: "safety.connectivity"); syncPreferences() }
+        didSet {
+            UserDefaults.standard.set(connectivityAlerts, forKey: "safety.connectivity")
+            syncPreferences()
+        }
     }
     /// Experimental. Off by default.
     var crashDetection: Bool = UserDefaults.standard.bool(forKey: "safety.crash") {
-        didSet { UserDefaults.standard.set(crashDetection, forKey: "safety.crash"); if !crashDetection { stopCrashSensor() } }
+        didSet {
+            UserDefaults.standard.set(crashDetection, forKey: "safety.crash")
+            if !crashDetection { stopCrashSensor() }
+        }
     }
 
     // MARK: Live state
@@ -88,7 +100,8 @@ final class SafetyStore {
     var isSOSActive: Bool { sosID != nil }
 
     func syncPreferences() {
-        let preferences = SafetyPreferences(contacts: recipients, lowBatteryAlerts: lowBatteryAlerts, connectivityAlerts: connectivityAlerts)
+        let preferences = SafetyPreferences(
+            contacts: recipients, lowBatteryAlerts: lowBatteryAlerts, connectivityAlerts: connectivityAlerts)
         Task { try? await backend.updateSafety(preferences) }
     }
 
@@ -101,14 +114,15 @@ final class SafetyStore {
         let fix = location.location
         let freshFix = await location.requestFreshLocation() ?? fix
         do {
-            let id = try await backend.startSOS(SOSRequest(
-                latitude: freshFix?.coordinate.latitude ?? 0,
-                longitude: freshFix?.coordinate.longitude ?? 0,
-                horizontalAccuracy: freshFix?.horizontalAccuracy ?? -1,
-                timestamp: freshFix?.timestamp ?? .now,
-                contacts: recipients,
-                emergencyInfo: shareEmergencyInfo && !emergencyInfo.isEmpty ? emergencyInfo : nil
-            ))
+            let id = try await backend.startSOS(
+                SOSRequest(
+                    latitude: freshFix?.coordinate.latitude ?? 0,
+                    longitude: freshFix?.coordinate.longitude ?? 0,
+                    horizontalAccuracy: freshFix?.horizontalAccuracy ?? -1,
+                    timestamp: freshFix?.timestamp ?? .now,
+                    contacts: recipients,
+                    emergencyInfo: shareEmergencyInfo && !emergencyInfo.isEmpty ? emergencyInfo : nil
+                ))
             sosID = id
             sosStartedAt = .now
             lastError = nil
@@ -169,13 +183,15 @@ final class SafetyStore {
 
     private func scheduleCheckInReminders(_ checkIn: CheckIn) {
         if checkIn.deadline.timeIntervalSinceNow > 6 * 60 {
-            NotificationService.post(title: "Check in soon", body: "Your check-in is due in 5 minutes.",
-                                     identifier: "checkin.soon.\(checkIn.id)", category: .checkIn,
-                                     timeSensitive: true, at: checkIn.deadline.addingTimeInterval(-300))
+            NotificationService.post(
+                title: "Check in soon", body: "Your check-in is due in 5 minutes.",
+                identifier: "checkin.soon.\(checkIn.id)", category: .checkIn,
+                timeSensitive: true, at: checkIn.deadline.addingTimeInterval(-300))
         }
-        NotificationService.post(title: "Check in now", body: "Your contacts will be alerted if you don't check in.",
-                                 identifier: "checkin.due.\(checkIn.id)", category: .checkIn,
-                                 timeSensitive: true, at: checkIn.deadline)
+        NotificationService.post(
+            title: "Check in now", body: "Your contacts will be alerted if you don't check in.",
+            identifier: "checkin.due.\(checkIn.id)", category: .checkIn,
+            timeSensitive: true, at: checkIn.deadline)
     }
 
     // MARK: Trip monitoring
@@ -183,7 +199,8 @@ final class SafetyStore {
     func startTrip(to destination: PickedPlace, mode: TravelMode) async {
         let request = MKDirections.Request()
         request.source = .forCurrentLocation()
-        request.destination = MKMapItem(location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
+        request.destination = MKMapItem(
+            location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
         request.transportType = mode == .driving ? .automobile : (mode == .cycling ? .cycling : .walking)
         let route = try? await MKDirections(request: request).calculate().routes.first
         var duration = route?.expectedTravelTime
@@ -191,10 +208,11 @@ final class SafetyStore {
             duration = await CommsStore.travelTime(from: location.location, to: destination.coordinate, mode: mode)
         }
         do {
-            let created = try await backend.startTrip(TripRequest(
-                destinationName: destination.name, latitude: destination.latitude, longitude: destination.longitude,
-                expectedArrival: .now.addingTimeInterval(duration ?? 1800), mode: mode, watchers: recipients
-            ))
+            let created = try await backend.startTrip(
+                TripRequest(
+                    destinationName: destination.name, latitude: destination.latitude, longitude: destination.longitude,
+                    expectedArrival: .now.addingTimeInterval(duration ?? 1800), mode: mode, watchers: recipients
+                ))
             setTrip(created)
             tripRoute = route.map { Self.coordinates(of: $0.polyline) } ?? []
             tripFlags = []
@@ -211,10 +229,12 @@ final class SafetyStore {
         tripRoute = []
         tripStatus = nil
         let fix = location.location
-        try? await backend.sendTripEvent(id: current.id, TripEventReport(
-            kind: arrived ? .arrived : .ended, latitude: fix?.coordinate.latitude ?? current.latitude,
-            longitude: fix?.coordinate.longitude ?? current.longitude, timestamp: .now
-        ))
+        try? await backend.sendTripEvent(
+            id: current.id,
+            TripEventReport(
+                kind: arrived ? .arrived : .ended, latitude: fix?.coordinate.latitude ?? current.latitude,
+                longitude: fix?.coordinate.longitude ?? current.longitude, timestamp: .now
+            ))
     }
 
     private func setTrip(_ value: Trip?) {
@@ -249,15 +269,17 @@ final class SafetyStore {
         // Off the planned route by more than 400 m.
         if !tripRoute.isEmpty {
             let off = Self.distance(from: fix.coordinate, toPolyline: tripRoute) > 400
-            report(.deviation, when: off, fix: fix, trip: current,
-                   notify: ("Off your route?", "Your watchers were told you left the planned route."))
+            report(
+                .deviation, when: off, fix: fix, trip: current,
+                notify: ("Off your route?", "Your watchers were told you left the planned route."))
             tripStatus = off ? "Off route" : (tripFlags.contains(.late) ? "Running late" : "On track")
         }
 
         // Not moving for 10 minutes, away from the destination.
         if let still = stillSince, fix.distance(from: still.location) < 50 {
-            report(.stationary, when: Date.now.timeIntervalSince(still.date) > 600, fix: fix, trip: current,
-                   notify: ("Stopped for a while", "Your watchers were told you haven't moved in 10 minutes."))
+            report(
+                .stationary, when: Date.now.timeIntervalSince(still.date) > 600, fix: fix, trip: current,
+                notify: ("Stopped for a while", "Your watchers were told you haven't moved in 10 minutes."))
         } else {
             stillSince = (.now, fix)
             tripFlags.remove(.stationary)
@@ -265,8 +287,9 @@ final class SafetyStore {
 
         // Well past the expected arrival.
         let grace = max(600, current.expectedArrival.timeIntervalSince(current.startedAt) * 0.25)
-        report(.late, when: Date.now.timeIntervalSince(current.expectedArrival) > grace, fix: fix, trip: current,
-               notify: ("Running late", "Your watchers were told you haven't arrived yet."))
+        report(
+            .late, when: Date.now.timeIntervalSince(current.expectedArrival) > grace, fix: fix, trip: current,
+            notify: ("Running late", "Your watchers were told you haven't arrived yet."))
     }
 
     /// Sends a trip event once each time `condition` becomes true.
@@ -279,9 +302,11 @@ final class SafetyStore {
         tripFlags.insert(kind)
         NotificationService.post(title: notify.0, body: notify.1, timeSensitive: true)
         Task {
-            try? await backend.sendTripEvent(id: trip.id, TripEventReport(
-                kind: kind, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude, timestamp: .now
-            ))
+            try? await backend.sendTripEvent(
+                id: trip.id,
+                TripEventReport(
+                    kind: kind, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude, timestamp: .now
+                ))
         }
     }
 
@@ -294,14 +319,18 @@ final class SafetyStore {
     /// Shortest distance in meters from a point to a polyline.
     static func distance(from point: CLLocationCoordinate2D, toPolyline line: [CLLocationCoordinate2D]) -> CLLocationDistance {
         guard line.count > 1 else {
-            return line.first.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude)
-                .distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude)) } ?? .infinity
+            return line.first.map {
+                CLLocation(latitude: $0.latitude, longitude: $0.longitude)
+                    .distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude))
+            } ?? .infinity
         }
         let p = MKMapPoint(point)
         var best = Double.infinity
         for (a, b) in zip(line, line.dropFirst()) {
-            let a = MKMapPoint(a), b = MKMapPoint(b)
-            let dx = b.x - a.x, dy = b.y - a.y
+            let a = MKMapPoint(a)
+            let b = MKMapPoint(b)
+            let dx = b.x - a.x
+            let dy = b.y - a.y
             let lengthSquared = dx * dx + dy * dy
             let t = lengthSquared == 0 ? 0 : max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared))
             let closest = MKMapPoint(x: a.x + t * dx, y: a.y + t * dy)
@@ -320,10 +349,11 @@ final class SafetyStore {
         UserDefaults.standard.set(Date.now, forKey: "safety.lastBatteryAlert")
         let fix = location.location
         Task {
-            try? await backend.sendAlert(AlertReport(
-                kind: .lowBattery, latitude: fix?.coordinate.latitude, longitude: fix?.coordinate.longitude,
-                batteryLevel: level, timestamp: .now
-            ))
+            try? await backend.sendAlert(
+                AlertReport(
+                    kind: .lowBattery, latitude: fix?.coordinate.latitude, longitude: fix?.coordinate.longitude,
+                    batteryLevel: level, timestamp: .now
+                ))
         }
     }
 
@@ -367,18 +397,22 @@ final class SafetyStore {
     func beginCrashCountdown() {
         let deadline = Date.now.addingTimeInterval(30)
         crashDeadline = deadline
-        NotificationService.post(title: "Were you in a crash?",
-                                 body: "Your contacts will be alerted in 30 seconds unless you respond.",
-                                 identifier: "crash.check", category: .crash, timeSensitive: true)
+        NotificationService.post(
+            title: "Were you in a crash?",
+            body: "Your contacts will be alerted in 30 seconds unless you respond.",
+            identifier: "crash.check", category: .crash, timeSensitive: true)
         crashTask = Task {
             try? await Task.sleep(until: .now + .seconds(30))
             guard !Task.isCancelled, crashDeadline == deadline else { return }
             crashDeadline = nil
             let fix = location.location
-            try? await backend.sendAlert(AlertReport(kind: .crash, latitude: fix?.coordinate.latitude,
-                                                     longitude: fix?.coordinate.longitude, batteryLevel: nil, timestamp: .now))
-            NotificationService.post(title: "Your contacts were alerted",
-                                     body: "They were told you may have been in a crash.", identifier: "crash.check")
+            try? await backend.sendAlert(
+                AlertReport(
+                    kind: .crash, latitude: fix?.coordinate.latitude,
+                    longitude: fix?.coordinate.longitude, batteryLevel: nil, timestamp: .now))
+            NotificationService.post(
+                title: "Your contacts were alerted",
+                body: "They were told you may have been in a crash.", identifier: "crash.check")
         }
     }
 
@@ -406,8 +440,9 @@ final class SafetyStore {
         alerts.insert(alert, at: 0)
         let name = circles.name(of: alert.userId)
         let (title, body, urgent) = Self.describe(alert, name: name)
-        NotificationService.post(title: title, body: body, category: .safetyAlert,
-                                 info: ["userId": alert.userId, "alertId": alert.id], timeSensitive: urgent)
+        NotificationService.post(
+            title: title, body: body, category: .safetyAlert,
+            info: ["userId": alert.userId, "alertId": alert.id], timeSensitive: urgent)
     }
 
     /// People with an SOS that hasn't ended.

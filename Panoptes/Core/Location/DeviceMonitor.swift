@@ -22,9 +22,10 @@ final class DeviceMonitor {
         readBattery()
         let center = NotificationCenter.default
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.readBattery() }
-            })
+            observers.append(
+                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.readBattery() }
+                })
         }
 
         guard isMotionAvailable, !isUpdatingActivity else { return }
@@ -69,11 +70,18 @@ nonisolated enum BatteryState: String, Codable, Sendable {
 
 nonisolated extension MotionActivity {
     init(_ activity: CMMotionActivity) {
-        if activity.automotive { self = .automotive }
-        else if activity.cycling { self = .cycling }
-        else if activity.running { self = .running }
-        else if activity.walking { self = .walking }
-        else if activity.stationary { self = .stationary }
-        else { self = .unknown }
+        if activity.automotive {
+            self = .automotive
+        } else if activity.cycling {
+            self = .cycling
+        } else if activity.running {
+            self = .running
+        } else if activity.walking {
+            self = .walking
+        } else if activity.stationary {
+            self = .stationary
+        } else {
+            self = .unknown
+        }
     }
 }

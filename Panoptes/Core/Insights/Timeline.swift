@@ -140,10 +140,10 @@ nonisolated enum TimelineBuilder {
     static let stayRadius: CLLocationDistance = 100
     static let minimumStay: TimeInterval = 10 * 60
     /// Flight signals (owner decision: detect on device, no flight API).
-    static let flightSpeed: Double = 70                 // m/s, about 250 km/h
-    static let flightJump: CLLocationDistance = 150_000 // between two consecutive samples
+    static let flightSpeed: Double = 70  // m/s, about 250 km/h
+    static let flightJump: CLLocationDistance = 150_000  // between two consecutive samples
     static let flightJumpMaxGap: TimeInterval = 6 * 3600
-    static let flightJumpMinSpeed: Double = 25          // m/s averaged over the gap
+    static let flightJumpMinSpeed: Double = 25  // m/s averaged over the gap
     /// A flight has to get somewhere: one bad fix that jumps out and back isn't one.
     static let minimumFlightDistance: CLLocationDistance = 50_000
 
@@ -153,7 +153,7 @@ nonisolated enum TimelineBuilder {
         let stays = mergeNearbyStays(findStays(points), points: points)
 
         var entries: [TimelineEntry] = []
-        var previousLast: Int? // last point of the previous stay
+        var previousLast: Int?  // last point of the previous stay
         for (index, found) in stays.enumerated() {
             // Movement before this stay starts at the previous stay's last point.
             let from = previousLast ?? 0
@@ -170,7 +170,8 @@ nonisolated enum TimelineBuilder {
             )
             // Still there: the last stay runs until now while history is recent.
             if index == stays.count - 1, found.last == points.count - 1,
-               now.timeIntervalSince(lastPoint.timestamp) < 3600, now > stay.end {
+                now.timeIntervalSince(lastPoint.timestamp) < 3600, now > stay.end
+            {
                 stay.end = now
                 stay.isOngoing = true
             }
@@ -221,7 +222,8 @@ nonisolated enum TimelineBuilder {
         let n = points.count
         while i < n {
             var j = i
-            var sumLat = points[i].latitude, sumLon = points[i].longitude
+            var sumLat = points[i].latitude
+            var sumLon = points[i].longitude
             while j + 1 < n {
                 let count = Double(j - i + 1)
                 let next = points[j + 1]
@@ -234,7 +236,8 @@ nonisolated enum TimelineBuilder {
                 }
             }
             let count = Double(j - i + 1)
-            let lat = sumLat / count, lon = sumLon / count
+            let lat = sumLat / count
+            let lon = sumLon / count
             var end = points[j].timestamp
             // Live updates pause while you're still, so the next point after a long gap is
             // often the first fix after leaving. Give most of that gap to this stay.
@@ -263,9 +266,11 @@ nonisolated enum TimelineBuilder {
         var merged: [FoundStay] = []
         for stay in stays {
             if let previous = merged.last,
-               Haversine.distance(previous.latitude, previous.longitude, stay.latitude, stay.longitude) < stayRadius,
-               pathLength(points[previous.last...stay.first]) < 300 {
-                let a = Double(previous.last - previous.first + 1), b = Double(stay.last - stay.first + 1)
+                Haversine.distance(previous.latitude, previous.longitude, stay.latitude, stay.longitude) < stayRadius,
+                pathLength(points[previous.last...stay.first]) < 300
+            {
+                let a = Double(previous.last - previous.first + 1)
+                let b = Double(stay.last - stay.first + 1)
                 merged[merged.count - 1] = FoundStay(
                     first: previous.first,
                     last: stay.last,
@@ -291,18 +296,21 @@ nonisolated enum TimelineBuilder {
     static func trips(_ points: ArraySlice<HistoryPoint>, departure: Date, arrival: Date) -> [TimelineEntry] {
         guard points.count >= 2 else { return [] }
         let indices = Array(points.indices)
-        var firstAir: Int?, lastAir: Int?
+        var firstAir: Int?
+        var lastAir: Int?
         for k in 0..<(indices.count - 1) where isAirborne(points[indices[k]], points[indices[k + 1]]) {
             if firstAir == nil { firstAir = k }
             lastAir = k
         }
         guard let firstAir, let lastAir,
-              points[indices[firstAir]].distance(to: points[indices[lastAir + 1]]) >= minimumFlightDistance else {
+            points[indices[firstAir]].distance(to: points[indices[lastAir + 1]]) >= minimumFlightDistance
+        else {
             let trip = makeTrip(points, start: departure, end: arrival, mode: nil)
             return trip.distance >= 50 ? [.trip(trip)] : []
         }
         var result: [TimelineEntry] = []
-        let flightStart = indices[firstAir], flightEnd = indices[lastAir + 1]
+        let flightStart = indices[firstAir]
+        let flightEnd = indices[lastAir + 1]
         let before = points[points.startIndex...flightStart]
         let hasLegBefore = before.count >= 2 && pathLength(before) >= 300
         if hasLegBefore {
@@ -310,10 +318,13 @@ nonisolated enum TimelineBuilder {
         }
         let after = points[flightEnd...]
         let hasLegAfter = after.count >= 2 && pathLength(after) >= 300
-        result.append(.trip(makeTrip(points[flightStart...flightEnd],
-                                     start: hasLegBefore ? points[flightStart].timestamp : departure,
-                                     end: hasLegAfter ? points[flightEnd].timestamp : arrival,
-                                     mode: .flight)))
+        result.append(
+            .trip(
+                makeTrip(
+                    points[flightStart...flightEnd],
+                    start: hasLegBefore ? points[flightStart].timestamp : departure,
+                    end: hasLegAfter ? points[flightEnd].timestamp : arrival,
+                    mode: .flight)))
         if hasLegAfter {
             result.append(.trip(makeTrip(after, start: points[flightEnd].timestamp, end: arrival, mode: nil)))
         }
@@ -345,7 +356,8 @@ nonisolated enum TimelineBuilder {
             if pairMode != .other { weights[pairMode, default: 0] += min(max(gap, 1), 600) }
         }
         let duration = max(end.timeIntervalSince(start), 1)
-        let resolved = mode ?? weights.max { $0.value < $1.value }?.key ?? inferredMode(averageSpeed: distance / duration, maxSpeed: maxSpeed)
+        let resolved =
+            mode ?? weights.max { $0.value < $1.value }?.key ?? inferredMode(averageSpeed: distance / duration, maxSpeed: maxSpeed)
         return TimelineTrip(
             start: start,
             end: end,
@@ -385,7 +397,8 @@ nonisolated struct HistoryRangeSummary: Sendable {
         let points = padded.filter { range.contains($0.timestamp) }
         let timeline = TimelineBuilder.clip(TimelineBuilder.build(padded, now: now), to: range)
         let counts = Dictionary(grouping: points, by: \.activity).mapValues(\.count)
-        let activities = counts
+        let activities =
+            counts
             .filter { $0.key != .unknown }
             .map { ActivityShare(activity: $0.key, share: Double($0.value) / Double(max(points.count, 1))) }
             .sorted { $0.share > $1.share }

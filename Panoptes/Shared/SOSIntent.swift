@@ -24,7 +24,8 @@ final class SOSLauncher {
 
 struct PanoptesShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: OpenSOSIntent(), phrases: ["\(.applicationName) SOS", "Emergency \(.applicationName)"],
-                    shortTitle: "Emergency SOS", systemImageName: "sos")
+        AppShortcut(
+            intent: OpenSOSIntent(), phrases: ["\(.applicationName) SOS", "Emergency \(.applicationName)"],
+            shortTitle: "Emergency SOS", systemImageName: "sos")
     }
 }

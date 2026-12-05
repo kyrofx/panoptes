@@ -28,8 +28,10 @@ enum PushRegistrar {
 
 /// UIKit entry points SwiftUI doesn't offer: APNs registration and silent pushes.
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    func application(_ application: UIApplication,
-                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
         application.registerForRemoteNotifications()
         return true
     }
@@ -46,8 +48,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     /// Silent pushes from the server: `type` is `location_request` or `find_device`.
-    func application(_ application: UIApplication,
-                     didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+    ) async -> UIBackgroundFetchResult {
         var info: [String: String] = [:]
         for (key, value) in userInfo {
             if let key = key as? String, let value = value as? String { info[key] = value }

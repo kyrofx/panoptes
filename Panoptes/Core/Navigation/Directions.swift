@@ -10,11 +10,14 @@ enum Directions {
         meters * 1.3 / 1.3
     }
 
-    static func route(from origin: CLLocationCoordinate2D, to destination: CLLocationCoordinate2D,
-                      transport: MKDirectionsTransportType) async throws -> MKRoute {
+    static func route(
+        from origin: CLLocationCoordinate2D, to destination: CLLocationCoordinate2D,
+        transport: MKDirectionsTransportType
+    ) async throws -> MKRoute {
         let request = MKDirections.Request()
         request.source = MKMapItem(location: CLLocation(latitude: origin.latitude, longitude: origin.longitude), address: nil)
-        request.destination = MKMapItem(location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
+        request.destination = MKMapItem(
+            location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
         request.transportType = transport
         let response = try await MKDirections(request: request).calculate()
         guard let route = response.routes.first else { throw MKError(.directionsNotFound) }
@@ -27,13 +30,15 @@ enum Directions {
     /// straight-line estimate when MapKit can't answer.
     static func walkingTime(from origin: CLLocation?, to destination: CLLocationCoordinate2D) async -> TimeInterval? {
         guard let origin else { return nil }
-        let key = String(format: "%.4f,%.4f>%.4f,%.4f", origin.coordinate.latitude, origin.coordinate.longitude,
-                         destination.latitude, destination.longitude)
+        let key = String(
+            format: "%.4f,%.4f>%.4f,%.4f", origin.coordinate.latitude, origin.coordinate.longitude,
+            destination.latitude, destination.longitude)
         if let cached = walkCache[key], cached.at.timeIntervalSinceNow > -60 { return cached.time }
 
         let request = MKDirections.Request()
         request.source = MKMapItem(location: origin, address: nil)
-        request.destination = MKMapItem(location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
+        request.destination = MKMapItem(
+            location: CLLocation(latitude: destination.latitude, longitude: destination.longitude), address: nil)
         request.transportType = .walking
         if let eta = try? await MKDirections(request: request).calculateETA() {
             walkCache[key] = (eta.expectedTravelTime, .now)

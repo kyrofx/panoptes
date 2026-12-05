@@ -62,7 +62,8 @@ nonisolated enum PlaceIntelligence {
             visits[id, default: ([], 0)].days.insert(calendar.startOfDay(for: max(stay.start, since)))
             visits[id, default: ([], 0)].time += time
         }
-        return visits
+        return
+            visits
             .filter { $0.value.days.count >= minimumDays }
             .compactMap { id, value -> PlaceSuggestion? in
                 let place = analysis.places[id]
@@ -105,11 +106,17 @@ nonisolated enum PlaceIntelligence {
         let since = now.addingTimeInterval(-60 * 86_400)
         let nowHour = hourOfDay(now, calendar: calendar)
         let nowWeekday = calendar.component(.weekday, from: now)
-        struct Transition { var from: Int; var to: Int; var weight: Double; var hourOffset: Double }
+        struct Transition {
+            var from: Int
+            var to: Int
+            var weight: Double
+            var hourOffset: Double
+        }
         var transitions: [Transition] = []
         for (a, b) in zip(stays, stays.dropFirst()) {
             guard let from = a.placeID, let to = b.placeID, from != to,
-                  a.end > since, b.start.timeIntervalSince(a.end) < 6 * 3600 else { continue }
+                a.end > since, b.start.timeIntervalSince(a.end) < 6 * 3600
+            else { continue }
             var offset = hourOfDay(a.end, calendar: calendar) - nowHour
             if offset > 12 { offset -= 24 } else if offset < -12 { offset += 24 }
             let timeWeight = exp(-(offset * offset) / (2 * 1.5 * 1.5))
@@ -132,7 +139,8 @@ nonisolated enum PlaceIntelligence {
         }
         let total = scores.values.reduce(0) { $0 + $1.score }
         guard total > 0 else { return [] }
-        return scores
+        return
+            scores
             .map { id, value in
                 let place = analysis.places[id]
                 let offset = value.offset / value.score

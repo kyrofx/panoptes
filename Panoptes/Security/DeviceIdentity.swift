@@ -17,8 +17,10 @@ final class DeviceIdentity {
 
     private static let keychainKey = "e2ee.identity"
 
-    private init(userId: String, kem: XWingMLKEM768X25519.PrivateKey, ed25519: Curve25519.Signing.PrivateKey,
-                 mldsa: PQSigningKey, createdAt: Int64) throws {
+    private init(
+        userId: String, kem: XWingMLKEM768X25519.PrivateKey, ed25519: Curve25519.Signing.PrivateKey,
+        mldsa: PQSigningKey, createdAt: Int64
+    ) throws {
         self.userId = userId
         self.kem = kem
         self.ed25519 = ed25519
@@ -27,11 +29,13 @@ final class DeviceIdentity {
         let mldsaPublic = mldsa.publicKey.rawRepresentation
         let edPublic = ed25519.publicKey.rawRepresentation
         let keyId = Self.keyID(kem: kemPublic, mldsa65: mldsaPublic, ed25519: edPublic)
-        let transcript = Self.bundleTranscript(userId: userId, keyId: keyId, kem: kemPublic,
-                                               mldsa65: mldsaPublic, ed25519: edPublic, createdAt: createdAt)
+        let transcript = Self.bundleTranscript(
+            userId: userId, keyId: keyId, kem: kemPublic,
+            mldsa65: mldsaPublic, ed25519: edPublic, createdAt: createdAt)
         let signature = try HybridSigner.sign(transcript, ed25519: ed25519, mldsa: mldsa)
-        bundle = DeviceKeyBundle(userId: userId, keyId: keyId, kem: kemPublic, mldsa65: mldsaPublic,
-                                 ed25519: edPublic, createdAt: createdAt, signature: signature)
+        bundle = DeviceKeyBundle(
+            userId: userId, keyId: keyId, kem: kemPublic, mldsa65: mldsaPublic,
+            ed25519: edPublic, createdAt: createdAt, signature: signature)
     }
 
     // MARK: Lifecycle
@@ -60,14 +64,16 @@ final class DeviceIdentity {
     private static func generate(userId: String, preferSecureEnclave: Bool) throws -> DeviceIdentity {
         let mldsa: PQSigningKey
         if preferSecureEnclave, SecureEnclave.isAvailable,
-           let enclaveKey = try? SecureEnclave.MLDSA65.PrivateKey() {
+            let enclaveKey = try? SecureEnclave.MLDSA65.PrivateKey()
+        {
             mldsa = .enclave(enclaveKey)
         } else {
             mldsa = .software(try MLDSA65.PrivateKey())
         }
-        return try DeviceIdentity(userId: userId, kem: try XWingMLKEM768X25519.PrivateKey.generate(),
-                                  ed25519: Curve25519.Signing.PrivateKey(), mldsa: mldsa,
-                                  createdAt: Date.now.millisecondsSince1970)
+        return try DeviceIdentity(
+            userId: userId, kem: try XWingMLKEM768X25519.PrivateKey.generate(),
+            ed25519: Curve25519.Signing.PrivateKey(), mldsa: mldsa,
+            createdAt: Date.now.millisecondsSince1970)
     }
 
     private static func restore(_ stored: StoredIdentity) throws -> DeviceIdentity {
@@ -88,8 +94,9 @@ final class DeviceIdentity {
     }
 
     private var stored: StoredIdentity {
-        var stored = StoredIdentity(userId: userId, kem: kem.integrityCheckedRepresentation,
-                                    ed25519: ed25519.rawRepresentation, createdAt: bundle.createdAt)
+        var stored = StoredIdentity(
+            userId: userId, kem: kem.integrityCheckedRepresentation,
+            ed25519: ed25519.rawRepresentation, createdAt: bundle.createdAt)
         switch mldsa {
         case .enclave(let key): stored.mldsaEnclave = key.dataRepresentation
         case .software(let key): stored.mldsaSoftware = key.integrityCheckedRepresentation
@@ -118,8 +125,10 @@ final class DeviceIdentity {
         return Data(SHA256.hash(data: transcript.bytes).prefix(16))
     }
 
-    static func bundleTranscript(userId: String, keyId: Data, kem: Data, mldsa65: Data,
-                                 ed25519: Data, createdAt: Int64) -> Transcript {
+    static func bundleTranscript(
+        userId: String, keyId: Data, kem: Data, mldsa65: Data,
+        ed25519: Data, createdAt: Int64
+    ) -> Transcript {
         var transcript = Transcript(CryptoLabel.bundle)
         transcript.append(UInt64(1))
         transcript.append(userId)
@@ -134,12 +143,13 @@ final class DeviceIdentity {
     /// Checks a bundle from the server: sizes, the derived key ID and both self-signatures.
     static func isValid(_ bundle: DeviceKeyBundle) -> Bool {
         guard bundle.v == 1, bundle.keyId.count == 16, bundle.kem.count == 1216,
-              bundle.mldsa65.count == 1952, bundle.ed25519.count == 32, !bundle.userId.isEmpty,
-              keyID(kem: bundle.kem, mldsa65: bundle.mldsa65, ed25519: bundle.ed25519) == bundle.keyId,
-              (try? XWingMLKEM768X25519.PublicKey(rawRepresentation: bundle.kem)) != nil
+            bundle.mldsa65.count == 1952, bundle.ed25519.count == 32, !bundle.userId.isEmpty,
+            keyID(kem: bundle.kem, mldsa65: bundle.mldsa65, ed25519: bundle.ed25519) == bundle.keyId,
+            (try? XWingMLKEM768X25519.PublicKey(rawRepresentation: bundle.kem)) != nil
         else { return false }
-        let transcript = bundleTranscript(userId: bundle.userId, keyId: bundle.keyId, kem: bundle.kem,
-                                          mldsa65: bundle.mldsa65, ed25519: bundle.ed25519, createdAt: bundle.createdAt)
+        let transcript = bundleTranscript(
+            userId: bundle.userId, keyId: bundle.keyId, kem: bundle.kem,
+            mldsa65: bundle.mldsa65, ed25519: bundle.ed25519, createdAt: bundle.createdAt)
         return HybridSigner.verify(bundle.signature, over: transcript, ed25519: bundle.ed25519, mldsa65: bundle.mldsa65)
     }
 }
@@ -177,17 +187,21 @@ private enum HybridSigner {
     /// ML-DSA context string (FIPS 204). The transcript label already separates message types.
     static let context = Data("panoptes.v1".utf8)
 
-    static func sign(_ transcript: Transcript, ed25519: Curve25519.Signing.PrivateKey,
-                     mldsa: PQSigningKey) throws -> HybridSignature {
-        HybridSignature(ed25519: try ed25519.signature(for: transcript.bytes),
-                        mldsa65: try mldsa.signature(for: transcript.bytes, context: context))
+    static func sign(
+        _ transcript: Transcript, ed25519: Curve25519.Signing.PrivateKey,
+        mldsa: PQSigningKey
+    ) throws -> HybridSignature {
+        HybridSignature(
+            ed25519: try ed25519.signature(for: transcript.bytes),
+            mldsa65: try mldsa.signature(for: transcript.bytes, context: context))
     }
 }
 
 extension HybridSigner {
     static func verify(_ signature: HybridSignature, over transcript: Transcript, ed25519: Data, mldsa65: Data) -> Bool {
         guard let edKey = try? Curve25519.Signing.PublicKey(rawRepresentation: ed25519),
-              let pqKey = try? MLDSA65.PublicKey(rawRepresentation: mldsa65) else { return false }
+            let pqKey = try? MLDSA65.PublicKey(rawRepresentation: mldsa65)
+        else { return false }
         let edValid = edKey.isValidSignature(signature.ed25519, for: transcript.bytes)
         let pqValid = pqKey.isValidSignature(signature.mldsa65, for: transcript.bytes, context: context)
         return edValid && pqValid
@@ -202,7 +216,8 @@ enum HybridVerifier {
 
     static func verifyMessage(_ signature: Data, over transcript: Transcript, signer bundle: DeviceKeyBundle) -> Bool {
         guard signature.count == 64,
-              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: bundle.ed25519) else { return false }
+            let key = try? Curve25519.Signing.PublicKey(rawRepresentation: bundle.ed25519)
+        else { return false }
         return key.isValidSignature(signature, for: transcript.bytes)
     }
 }

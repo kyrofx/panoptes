@@ -50,14 +50,18 @@ final class AccountAPI {
         format.opaque = true
         let rendered = UIGraphicsImageRenderer(size: CGSize(width: output, height: output), format: format).image { _ in
             let scale = output / side
-            image.draw(in: CGRect(x: -crop.minX * scale, y: -crop.minY * scale,
-                                  width: image.size.width * scale, height: image.size.height * scale))
+            image.draw(
+                in: CGRect(
+                    x: -crop.minX * scale, y: -crop.minY * scale,
+                    width: image.size.width * scale, height: image.size.height * scale))
         }
         return rendered.jpegData(compressionQuality: 0.85)
     }
 
-    private func perform(_ method: String, _ path: String, body: Data? = nil, contentType: String? = nil,
-                         isRetry: Bool = false) async throws -> AegisProfile {
+    private func perform(
+        _ method: String, _ path: String, body: Data? = nil, contentType: String? = nil,
+        isRetry: Bool = false
+    ) async throws -> AegisProfile {
         var request = URLRequest(url: baseURL.appending(path: path))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")

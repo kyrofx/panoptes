@@ -11,7 +11,11 @@ struct PeopleTab: View {
     @State private var fittedKey: String?
 
     enum SheetKind: Identifiable {
-        case create, join(String?), invite(String), sendLocation(String), meetingPoint(String)
+        case create
+        case join(String?)
+        case invite(String)
+        case sendLocation(String)
+        case meetingPoint(String)
         var id: String {
             switch self {
             case .create: "create"
@@ -125,12 +129,20 @@ struct PeopleTab: View {
                         Button {
                             sheet = .sendLocation(circle.id)
                         } label: {
-                            Label { Text("Send a Location") } icon: { IconTile(symbol: "mappin.and.ellipse", color: .orange) }
+                            Label {
+                                Text("Send a Location")
+                            } icon: {
+                                IconTile(symbol: "mappin.and.ellipse", color: .orange)
+                            }
                         }
                         Button {
                             sheet = .meetingPoint(circle.id)
                         } label: {
-                            Label { Text("Pick a Meeting Point") } icon: { IconTile(symbol: "point.3.connected.trianglepath.dotted", color: .purple) }
+                            Label {
+                                Text("Pick a Meeting Point")
+                            } icon: {
+                                IconTile(symbol: "point.3.connected.trianglepath.dotted", color: .purple)
+                            }
                         }
                         HoldToTalkButton(recipient: .circle(circle.id), name: circle.name)
                             .listRowBackground(Color.clear)

@@ -69,11 +69,14 @@ final class CampusStore {
     func diningHalls(openOnly: Bool, at date: Date = .now) -> [(hall: String, units: [CampusUnit])] {
         let shown = units(.dining).filter { !openOnly || $0.isOpen(at: date) }
         let grouped = Dictionary(grouping: shown) { $0.hall ?? $0.name }
-        return grouped.map { (hall: $0.key, units: $0.value.sorted { $0.shortName.localizedStandardCompare($1.shortName) == .orderedAscending }) }
-            .sorted { a, b in
-                let aOpen = a.units.contains { $0.isOpen(at: date) }, bOpen = b.units.contains { $0.isOpen(at: date) }
-                return aOpen != bOpen ? aOpen : a.hall < b.hall
-            }
+        return grouped.map {
+            (hall: $0.key, units: $0.value.sorted { $0.shortName.localizedStandardCompare($1.shortName) == .orderedAscending })
+        }
+        .sorted { a, b in
+            let aOpen = a.units.contains { $0.isOpen(at: date) }
+            let bOpen = b.units.contains { $0.isOpen(at: date) }
+            return aOpen != bOpen ? aOpen : a.hall < b.hall
+        }
     }
 
     // MARK: Menus
@@ -112,9 +115,11 @@ final class CampusStore {
             return terms.allSatisfy(haystack.contains)
         }
         .sorted { a, b in
-            let aPrefix = a.name.lowercased().hasPrefix(terms[0]), bPrefix = b.name.lowercased().hasPrefix(terms[0])
+            let aPrefix = a.name.lowercased().hasPrefix(terms[0])
+            let bPrefix = b.name.lowercased().hasPrefix(terms[0])
             if aPrefix != bPrefix { return aPrefix }
-            let aMinor = a.name.hasPrefix("("), bMinor = b.name.hasPrefix("(")
+            let aMinor = a.name.hasPrefix("(")
+            let bMinor = b.name.hasPrefix("(")
             return aMinor != bMinor ? bMinor : a.name.localizedStandardCompare(b.name) == .orderedAscending
         }
     }
@@ -172,7 +177,8 @@ final class CampusStore {
     private static func readCache<T: Decodable>(_ type: T.Type, _ name: String, maxAge: TimeInterval) -> T? {
         let url = cacheURL(name)
         guard let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
-              modified.timeIntervalSinceNow > -maxAge, let data = try? Data(contentsOf: url) else { return nil }
+            modified.timeIntervalSinceNow > -maxAge, let data = try? Data(contentsOf: url)
+        else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 

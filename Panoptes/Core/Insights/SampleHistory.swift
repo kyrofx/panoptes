@@ -101,7 +101,7 @@ nonisolated struct SampleHistoryGenerator {
 
         for offset in -30...0 {
             let day = calendar.date(byAdding: .day, value: offset, to: today)!
-            let weekday = calendar.component(.weekday, from: day) // 1 = Sunday
+            let weekday = calendar.component(.weekday, from: day)  // 1 = Sunday
             // Some nights live updates pause while still: only a point every few hours.
             let quietNight = offset % 3 == 0
             switch offset {
@@ -166,8 +166,9 @@ nonisolated struct SampleHistoryGenerator {
 
     private mutating func flightDay(_ day: Date, quietNight: Bool) {
         stay(until: at(day, 5.75, jitter: 5), quietNight: quietNight)
-        move(to: Self.roanokeAirport, via: [Spot(37.1950, -80.3200), Spot(37.2730, -80.0900, 330)],
-             speed: 27, activity: .automotive, spacing: 100)
+        move(
+            to: Self.roanokeAirport, via: [Spot(37.1950, -80.3200), Spot(37.2730, -80.0900, 330)],
+            speed: 27, activity: .automotive, spacing: 100)
         stay(until: at(day, 8.3, jitter: 3))
         // Airplane mode: no samples until after landing at DCA.
         clock = clock.addingTimeInterval(70 * 60)
@@ -194,11 +195,13 @@ nonisolated struct SampleHistoryGenerator {
 
     private mutating func driveHomeDay(_ day: Date) {
         stay(until: at(day, 8, jitter: 5))
-        move(to: Self.harrisonburg, via: [Spot(38.88, -77.25, 100), Spot(38.95, -78.20, 200)],
-             speed: 28, activity: .automotive, spacing: 250)
+        move(
+            to: Self.harrisonburg, via: [Spot(38.88, -77.25, 100), Spot(38.95, -78.20, 200)],
+            speed: 28, activity: .automotive, spacing: 250)
         stay(until: clock.addingTimeInterval(25 * 60))
-        move(to: Self.dorm, via: [Spot(37.80, -79.40, 330), Spot(37.27, -80.03, 300), Spot(37.15, -80.38, 600)],
-             speed: 28, activity: .automotive, spacing: 250)
+        move(
+            to: Self.dorm, via: [Spot(37.80, -79.40, 330), Spot(37.27, -80.03, 300), Spot(37.15, -80.38, 600)],
+            speed: 28, activity: .automotive, spacing: 250)
     }
 
     // MARK: Building blocks
@@ -219,8 +222,10 @@ nonisolated struct SampleHistoryGenerator {
     }
 
     /// Moves along a polyline, recording a point every `spacing` meters.
-    private mutating func move(to destination: Spot, via waypoints: [Spot] = [], speed: Double,
-                               activity: MotionActivity, spacing: Double = 25) {
+    private mutating func move(
+        to destination: Spot, via waypoints: [Spot] = [], speed: Double,
+        activity: MotionActivity, spacing: Double = 25
+    ) {
         let path = [here] + waypoints + [destination]
         for (a, b) in zip(path, path.dropFirst()) {
             let length = Haversine.distance(a.latitude, a.longitude, b.latitude, b.longitude)
@@ -231,9 +236,10 @@ nonisolated struct SampleHistoryGenerator {
                 let f = Double(step) / Double(steps)
                 let v = speed * Double.random(in: 0.85...1.15, using: &random)
                 clock = clock.addingTimeInterval(length / Double(steps) / v)
-                let point = Spot(a.latitude + (b.latitude - a.latitude) * f,
-                                 a.longitude + (b.longitude - a.longitude) * f,
-                                 a.altitude + (b.altitude - a.altitude) * f)
+                let point = Spot(
+                    a.latitude + (b.latitude - a.latitude) * f,
+                    a.longitude + (b.longitude - a.longitude) * f,
+                    a.altitude + (b.altitude - a.altitude) * f)
                 emit(jittered(point, meters: 3), speed: v, course: course, activity: activity)
             }
         }
@@ -255,10 +261,11 @@ nonisolated struct SampleHistoryGenerator {
             let charging = activity == .stationary && (hour >= 22 || hour < 7)
             battery = charging ? min(1, battery + hours * 0.25) : max(0.08, battery - hours * 0.045)
         }
-        samples.append(SeedSample(
-            time: clock, latitude: spot.latitude, longitude: spot.longitude, altitude: spot.altitude,
-            speed: speed, course: course, activity: activity, battery: (battery * 100).rounded() / 100
-        ))
+        samples.append(
+            SeedSample(
+                time: clock, latitude: spot.latitude, longitude: spot.longitude, altitude: spot.altitude,
+                speed: speed, course: course, activity: activity, battery: (battery * 100).rounded() / 100
+            ))
     }
 }
 

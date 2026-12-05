@@ -25,8 +25,12 @@ struct TransitTab: View {
                         }
                         .listRowBackground(Color.clear)
                     } else {
-                        HStack { Spacer(); ProgressView("Loading Blacksburg Transit"); Spacer() }
-                            .listRowBackground(Color.clear)
+                        HStack {
+                            Spacer()
+                            ProgressView("Loading Blacksburg Transit")
+                            Spacer()
+                        }
+                        .listRowBackground(Color.clear)
                     }
                 } else {
                     let nearby = transit.nearbyStops(to: location.location, limit: 5)
@@ -40,20 +44,26 @@ struct TransitTab: View {
                         }
                     } else if transit.isLoadingNetwork {
                         Section("Nearby Stops") {
-                            HStack { ProgressView(); Text("Finding stops…").foregroundStyle(.secondary) }
+                            HStack {
+                                ProgressView()
+                                Text("Finding stops…").foregroundStyle(.secondary)
+                            }
                         }
                     }
 
                     Section("Routes") {
                         ForEach(transit.sortedRoutes) { route in
                             NavigationLink(value: TransitRoute.route(route.id)) {
-                                RouteRow(route: route,
-                                         liveBuses: transit.buses(on: route.id).count,
-                                         isFavorite: transit.favoriteRouteIDs.contains(route.id))
+                                RouteRow(
+                                    route: route,
+                                    liveBuses: transit.buses(on: route.id).count,
+                                    isFavorite: transit.favoriteRouteIDs.contains(route.id))
                             }
                             .swipeActions(edge: .leading) {
-                                Button(transit.favoriteRouteIDs.contains(route.id) ? "Unfavorite" : "Favorite",
-                                       systemImage: transit.favoriteRouteIDs.contains(route.id) ? "star.slash" : "star") {
+                                Button(
+                                    transit.favoriteRouteIDs.contains(route.id) ? "Unfavorite" : "Favorite",
+                                    systemImage: transit.favoriteRouteIDs.contains(route.id) ? "star.slash" : "star"
+                                ) {
                                     transit.toggleFavorite(route.id)
                                 }
                                 .tint(.yellow)
@@ -132,7 +142,11 @@ struct TransitTab: View {
                 DepartureReminderRow(reminder: reminder)
             }
             NavigationLink(value: TransitRoute.directions) {
-                Label { Text("Directions") } icon: { IconTile(symbol: "arrow.triangle.turn.up.right.diamond.fill", color: .blue) }
+                Label {
+                    Text("Directions")
+                } icon: {
+                    IconTile(symbol: "arrow.triangle.turn.up.right.diamond.fill", color: .blue)
+                }
             }
         }
     }

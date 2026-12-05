@@ -29,9 +29,11 @@ struct SearchHistoryView: View {
                 }
                 .listRowBackground(Color.clear)
             } else if items.isEmpty {
-                ContentUnavailableView("No History", systemImage: "magnifyingglass",
-                                       description: Text("Visits and trips appear here once history is recorded."))
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView(
+                    "No History", systemImage: "magnifyingglass",
+                    description: Text("Visits and trips appear here once history is recorded.")
+                )
+                .listRowBackground(Color.clear)
             } else {
                 let groups = groupedByDay(filtered)
                 if groups.isEmpty {
@@ -41,8 +43,12 @@ struct SearchHistoryView: View {
                 ForEach(groups, id: \.day) { group in
                     Section {
                         ForEach(group.items) { item in
-                            Button { show(item.entry) } label: { row(item) }
-                                .tint(.primary)
+                            Button {
+                                show(item.entry)
+                            } label: {
+                                row(item)
+                            }
+                            .tint(.primary)
                         }
                     } header: {
                         Text(group.day, format: .dateTime.weekday(.wide).month(.wide).day().year())

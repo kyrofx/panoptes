@@ -28,12 +28,17 @@ struct TemporarySharesView: View {
                     } label: {
                         HStack {
                             Label("Create Link", systemImage: "link.badge.plus")
-                            if isCreating { Spacer(); ProgressView() }
+                            if isCreating {
+                                Spacer()
+                                ProgressView()
+                            }
                         }
                     }
                     .disabled(isCreating)
                 } footer: {
-                    Text("Anyone with the link sees your live location in a browser until it expires or you stop it. Opens are listed in the Access Log.")
+                    Text(
+                        "Anyone with the link sees your live location in a browser until it expires or you stop it. Opens are listed in the Access Log."
+                    )
                 }
 
                 if !account.shares.isEmpty {
@@ -49,7 +54,11 @@ struct TemporarySharesView: View {
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     Spacer()
-                                    ShareLink(item: share.url, message: Text("Follow my location until \(share.expiresAt.formatted(date: .omitted, time: .shortened))")) {
+                                    ShareLink(
+                                        item: share.url,
+                                        message: Text(
+                                            "Follow my location until \(share.expiresAt.formatted(date: .omitted, time: .shortened))")
+                                    ) {
                                         Image(systemName: "square.and.arrow.up")
                                     }
                                     .buttonStyle(.borderless)
@@ -71,9 +80,12 @@ struct TemporarySharesView: View {
             .navigationTitle("Share Temporarily")
             .navigationBarTitleDisplayMode(.inline)
             .task { await account.loadShares() }
-            .confirmationDialog("Stop sharing with this link?", isPresented: Binding(
-                get: { confirmRevoke != nil }, set: { if !$0 { confirmRevoke = nil } }
-            ), titleVisibility: .visible, presenting: confirmRevoke) { share in
+            .confirmationDialog(
+                "Stop sharing with this link?",
+                isPresented: Binding(
+                    get: { confirmRevoke != nil }, set: { if !$0 { confirmRevoke = nil } }
+                ), titleVisibility: .visible, presenting: confirmRevoke
+            ) { share in
                 Button("Stop Sharing", role: .destructive) { Task { await account.revoke(share) } }
             }
         }
@@ -99,9 +111,11 @@ struct AccessLogView: View {
         if let account = model.account {
             List {
                 if account.accessLog.isEmpty && !account.isLoading {
-                    ContentUnavailableView("No Activity", systemImage: "eye.slash",
-                                           description: Text("When someone views your location, it shows up here."))
-                        .listRowBackground(Color.clear)
+                    ContentUnavailableView(
+                        "No Activity", systemImage: "eye.slash",
+                        description: Text("When someone views your location, it shows up here.")
+                    )
+                    .listRowBackground(Color.clear)
                 }
                 ForEach(groupedByDay(account.accessLog), id: \.0) { day, entries in
                     Section(Self.dayTitle(day)) {
@@ -165,7 +179,11 @@ struct DevicesView: View {
                     LabeledContent {
                         Text("This iPhone")
                     } label: {
-                        Label { Text(UIDevice.current.name) } icon: { IconTile(symbol: "iphone", color: .blue) }
+                        Label {
+                            Text(UIDevice.current.name)
+                        } icon: {
+                            IconTile(symbol: "iphone", color: .blue)
+                        }
                     }
                 }
                 Section {

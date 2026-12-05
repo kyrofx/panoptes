@@ -76,7 +76,8 @@ extension TransitStore {
                 for j in pattern.stopCodes.indices where j != i {
                     let alightCode = pattern.stopCodes[j]
                     guard alightCode != code, let fromStop = alightDistance[alightCode],
-                          let segment = rideSegment(on: pattern, indices: indices, from: i, to: j) else { continue }
+                        let segment = rideSegment(on: pattern, indices: indices, from: i, to: j)
+                    else { continue }
                     let ride = segment.distance / 6 + Double(segment.stops) * 20
                     let estimate = Directions.estimatedWalk(toStop) + ride + Directions.estimatedWalk(fromStop)
                     if estimate < (best?.estimate ?? .greatestFiniteMagnitude) {
@@ -93,11 +94,14 @@ extension TransitStore {
         for candidate in candidates.sorted(by: { $0.estimate < $1.estimate }).prefix(4) {
             let pattern = candidate.pattern
             guard let board = stops[pattern.stopCodes[candidate.board]],
-                  let alight = stops[pattern.stopCodes[candidate.alight]] else { continue }
+                let alight = stops[pattern.stopCodes[candidate.alight]]
+            else { continue }
             let walkTo = Directions.estimatedWalk(boardDistance[board.id] ?? 0)
             let walkFrom = Directions.estimatedWalk(alightDistance[alight.id] ?? 0)
-            guard let plan = await plan(candidatePattern: pattern, board: candidate.board, alight: candidate.alight,
-                                        boardStop: board, alightStop: alight, walkTo: walkTo, walkFrom: walkFrom)
+            guard
+                let plan = await plan(
+                    candidatePattern: pattern, board: candidate.board, alight: candidate.alight,
+                    boardStop: board, alightStop: alight, walkTo: walkTo, walkFrom: walkFrom)
             else { continue }
             plans.append(plan)
         }
@@ -117,10 +121,12 @@ extension TransitStore {
             best.walkFromCoordinates = [best.alightStop.coordinate, destination.coordinate]
         }
         if Date.now.addingTimeInterval(best.walkToStop + 30) > best.departure,
-           let pattern = patterns[best.patternName],
-           var later = await plan(candidatePattern: pattern, board: best.boardPosition, alight: best.alightPosition,
-                                  boardStop: best.boardStop, alightStop: best.alightStop,
-                                  walkTo: best.walkToStop, walkFrom: best.walkFromStop) {
+            let pattern = patterns[best.patternName],
+            var later = await plan(
+                candidatePattern: pattern, board: best.boardPosition, alight: best.alightPosition,
+                boardStop: best.boardStop, alightStop: best.alightStop,
+                walkTo: best.walkToStop, walkFrom: best.walkFromStop)
+        {
             later.walkToCoordinates = best.walkToCoordinates
             later.walkFromCoordinates = best.walkFromCoordinates
             best = later
@@ -128,8 +134,10 @@ extension TransitStore {
         return .success(best)
     }
 
-    private func plan(candidatePattern pattern: BTPattern, board: Int, alight: Int, boardStop: BTStop, alightStop: BTStop,
-                      walkTo: TimeInterval, walkFrom: TimeInterval) async -> TransitPlan? {
+    private func plan(
+        candidatePattern pattern: BTPattern, board: Int, alight: Int, boardStop: BTStop, alightStop: BTStop,
+        walkTo: TimeInterval, walkFrom: TimeInterval
+    ) async -> TransitPlan? {
         await loadDepartures(for: boardStop.id, count: 12)
         await loadDepartures(for: alightStop.id, count: 12)
         let sameTrip: (BTDeparture) -> Bool = {
@@ -148,8 +156,9 @@ extension TransitStore {
         // after a layover: keep the estimate.
         let endsTrip = alight > 0 && alight == pattern.stopCodes.count - 1
         if !endsTrip,
-           let next = (departures[alightStop.id] ?? []).first(where: { sameTrip($0) && $0.time > departure.time.addingTimeInterval(30) }),
-           next.time.timeIntervalSince(departure.time) < rideEstimate * 2.5 + 300 {
+            let next = (departures[alightStop.id] ?? []).first(where: { sameTrip($0) && $0.time > departure.time.addingTimeInterval(30) }),
+            next.time.timeIntervalSince(departure.time) < rideEstimate * 2.5 + 300
+        {
             arrival = next.time
             isLive = true
         }
@@ -165,18 +174,23 @@ extension TransitStore {
     /// only possible on a loop (first stop listed again at the end): the bus carries on into its
     /// next trip around.
     private func rideSegment(on pattern: BTPattern, indices: [Int], from board: Int, to alight: Int)
-        -> (distance: CLLocationDistance, stops: Int, coordinates: [CLLocationCoordinate2D])? {
+        -> (distance: CLLocationDistance, stops: Int, coordinates: [CLLocationCoordinate2D])?
+    {
         let codes = pattern.stopCodes
         guard board < codes.count, alight < codes.count, indices.count == codes.count else { return nil }
         if alight > board {
-            return (pattern.alongDistance(from: indices[board], to: indices[alight]), alight - board,
-                    pattern.coordinates(from: indices[board], to: indices[alight]))
+            return (
+                pattern.alongDistance(from: indices[board], to: indices[alight]), alight - board,
+                pattern.coordinates(from: indices[board], to: indices[alight])
+            )
         }
         guard codes.count > 2, codes.first == codes.last, board < codes.count - 1, alight > 0 else { return nil }
         let last = codes.count - 1
-        let distance = pattern.alongDistance(from: indices[board], to: indices[last])
+        let distance =
+            pattern.alongDistance(from: indices[board], to: indices[last])
             + pattern.alongDistance(from: indices[0], to: indices[alight])
-        let coordinates = pattern.coordinates(from: indices[board], to: indices[last])
+        let coordinates =
+            pattern.coordinates(from: indices[board], to: indices[last])
             + pattern.coordinates(from: indices[0], to: indices[alight])
         return (distance, last - board + alight, coordinates)
     }
