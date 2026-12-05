@@ -40,8 +40,8 @@ Until `clientID` is set, debug builds offer **Try the Demo**. It uses a simulate
 GitHub Actions in [`.github/workflows`](.github/workflows):
 
 - **CI** (pull requests, and every push to main through Release): swift-format lint, project/`project.yml` drift check, unit tests, Release build.
-- **Release**: each push to main uploads a TestFlight build. A `vX.Y.Z` tag on a commit already on main uploads that version and submits it for App Store review.
-- **CodeQL**: Swift and workflow scanning. On a private repo, set the variable `CODE_SCANNING=true` once GitHub Code Security is enabled.
+- **Release**: each push to main uploads a TestFlight build. A `vX.Y.Z` tag on a commit already on main uploads that version and submits it for App Store review. In a private repo there is no approval step: the tag is the go-ahead.
+- **CodeQL**: Swift and workflow scanning. Runs once the repository variable `CODE_SCANNING` is `true`; a private repo needs GitHub Code Security first.
 
 Repository settings the release needs: variable `APPLE_TEAM_ID` (optionally `BUILD_NUMBER_OFFSET`), secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64 of a **team** App Store Connect API key with the Admin role), and optionally `BUILD_CERTIFICATE_P12` + `BUILD_CERTIFICATE_PASSWORD` (an exported Apple Development certificate, so runners don't create a new one each time). Details are at the top of [`release.yml`](.github/workflows/release.yml).
 

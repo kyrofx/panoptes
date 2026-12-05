@@ -3,7 +3,11 @@
 #   push to main    -> CI (ci.yml) -> archive -> upload to TestFlight
 #   push tag vX.Y.Z -> CI (ci.yml) -> archive with MARKETING_VERSION=X.Y.Z -> upload
 #                      -> submit that build for App Store review (environment
-#                         `app-store`, which waits for a required reviewer)
+#                         `app-store`)
+#
+# Required reviewers on an environment only work in public repositories or on
+# GitHub Enterprise. In this private repository nothing waits for approval:
+# pushing a vX.Y.Z tag submits that build for review.
 #
 # Repository settings this workflow reads:
 #   vars.APPLE_TEAM_ID         10-character Apple Developer team ID
@@ -297,7 +301,8 @@ jobs:
     needs: [prepare, archive]
     if: ${{ needs.prepare.outputs.is_tag == 'true' && !github.event.repository.fork }}
     runs-on: ubuntu-24.04
-    # Starts counting after the app-store environment is approved.
+    # If the app-store environment has required reviewers (public repo or
+    # Enterprise), this starts counting after approval.
     timeout-minutes: 90
     environment:
       name: app-store
