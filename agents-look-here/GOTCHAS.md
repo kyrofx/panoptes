@@ -60,7 +60,7 @@ Problems already hit in this codebase, and the fix. Add to this list.
 
 Design and threat model: [docs/SECURITY.md](../docs/SECURITY.md).
 
-- If sign-in finishes in Aegis (login, then Allow access) but the sheet never returns to the app, the browser blocked the redirect to `dog.kyro.panoptes://oauth/callback`. Browsers check CSP `form-action` on every redirect after a form post, and Aegis's policy is `'self' https:`. Aegis adds the interaction's own redirect URI scheme to `form-action` on its sign-in pages (REDACTED). Check the header on a live `/interaction/<uid>` page before debugging the app.
+- If sign-in finishes in Aegis (login, then Allow access) but the sheet never returns to the app, the browser blocked the redirect to `dog.kyro.panoptes://oauth/callback`. Browsers check CSP `form-action` on every redirect after a form post, and Aegis's policy is `'self' https:`. Aegis adds the interaction's own redirect URI scheme to `form-action` on its sign-in pages. Check the header on a live `/interaction/<uid>` page before debugging the app.
 
 - **`E2EE.transport` is `weak`.** Whatever you assign must be retained elsewhere. `LiveBackend` is its own transport; `DemoBackend` keeps its simulated transports in a `transports` array. An inline `E2EE.transport = DemoKeyTransport(...)` is deallocated at once and the demo hit an assertion in `setUpCrypto`.
 - **Opened messages carry `freshness`.** `.duplicate` and `.old` are fine for state (a last known location) but must never trigger an action (a ping notification, an SOS). Check `opened.isFresh` before acting.

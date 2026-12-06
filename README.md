@@ -40,8 +40,8 @@ Debug builds also offer **Try the Demo**. It uses a simulated server with sample
 GitHub Actions in [`.github/workflows`](.github/workflows):
 
 - **CI** (pull requests, and every push to main through Release): swift-format lint, project/`project.yml` drift check, unit tests, Release build.
-- **Release**: each push to main uploads a TestFlight build. A `vX.Y.Z` tag on a commit already on main uploads that version and submits it for App Store review. In a private repo there is no approval step: the tag is the go-ahead.
-- **CodeQL**: Swift and workflow scanning. Runs once the repository variable `CODE_SCANNING` is `true`; a private repo needs GitHub Code Security first.
+- **Release**: each push to main uploads a TestFlight build. A `vX.Y.Z` tag on a commit already on main uploads that version and submits it for App Store review. Add required reviewers to the `app-store` environment to gate that step. Release jobs skip forks.
+- **CodeQL**: Swift and workflow scanning. Runs once the repository variable `CODE_SCANNING` is `true`.
 
 Repository settings the release needs: variable `APPLE_TEAM_ID` (optionally `BUILD_NUMBER_OFFSET`), secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64 of a **team** App Store Connect API key with the Admin role), and optionally `BUILD_CERTIFICATE_P12` + `BUILD_CERTIFICATE_PASSWORD` (an exported Apple Development certificate, so runners don't create a new one each time). Details are at the top of [`release.yml`](.github/workflows/release.yml).
 
@@ -65,3 +65,11 @@ Panoptes/
 - **Blacksburg Transit** data comes from the JSON endpoints behind ridebt.org's live map. They are undocumented and could change. `TransitProvider` isolates them, so the documented XML service at bt4uclassic.org can replace them.
 - **Geofences:** iOS lets an app watch about 20 regions at once. Panoptes watches the nearest 20 saved places.
 - **Location updates** use `CLLocationUpdate.liveUpdates`, which pauses on its own while the device is still. In the background the app reports over HTTP, because iOS suspends the WebSocket there.
+
+## Security
+
+The encryption design and threat model are in [docs/SECURITY.md](docs/SECURITY.md). To report a vulnerability, see [.github/SECURITY.md](.github/SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

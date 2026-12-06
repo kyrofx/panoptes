@@ -4,10 +4,10 @@
 # xcode-27: CodeQL supports Swift 5.4 through 6.3, and Xcode 27.2 ships Swift 6.4.
 # Move to xcode-27 once CodeQL's changelog lists Swift 6.4 support.
 #
-# CodeQL on a private repository needs GitHub Code Security (licensing and the
-# SARIF upload both depend on it), so the jobs only run when the repository
-# variable CODE_SCANNING is "true". (Scheduled runs carry no repository payload,
-# so the gate can't key off the repository's visibility.)
+# The jobs only run when the repository variable CODE_SCANNING is "true".
+# Code scanning is free on public repositories; a private repository needs
+# GitHub Code Security for the analysis and the SARIF upload. (Scheduled runs
+# carry no repository payload, so the gate can't key off the visibility.)
 
 name: CodeQL
 

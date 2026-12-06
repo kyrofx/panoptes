@@ -40,7 +40,7 @@ Newest at the bottom of each section. "Owner" means the owner chose it. "Assumed
 
 | Date | Decision | By |
 |---|---|---|
-| 2026-12-04 | The name stays Panoptes. The asset pack's "Panopto" wordmark is not used in the app | Owner |
+| 2026-12-04 | The name stays Panoptes. The asset pack's wordmarks were renamed from "Panopto" to Panoptes and are not used in the app | Owner |
 | 2026-12-04 | App icon: slate background, white mark, orange dot. Accent color: Signature Orange `#ff4500` | Owner |
 | 2026-12-04 | Walkie-talkie uses Apple's PushToTalk framework (talk and receive from the Lock Screen, even when the app is closed). The server relays audio and sends Push to Talk pushes via APNs. Proximity voice and spatial audio build on it | Owner |
 | 2026-12-04 | SOS goes to both: circle members the user picks (push with live location, via the server) and phone contacts the user picks (iOS Messages sheet pre-filled with the location; the user taps Send). Every SOS screen offers a one-tap call to 911 | Owner |

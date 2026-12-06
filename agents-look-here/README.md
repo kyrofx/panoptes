@@ -29,10 +29,10 @@ The server contract is [../docs/API.md](../docs/API.md).
 
 - Phase 1 (core tracking + Blacksburg Transit) is built and verified in the iOS 26 simulator.
 - Phase 2 (everything else in [FEATURES.md](FEATURES.md)) is in progress.
-- There is no server yet. The owner is building their own against [docs/API.md](../docs/API.md). Until then, debug builds have **Try the Demo**, which runs a simulated backend (`DemoBackend`). Every new server feature must also work in the demo.
+- The server is in [server/](../server/) and implements [docs/API.md](../docs/API.md). Debug builds also have **Try the Demo**, which runs a simulated backend (`DemoBackend`). Every new server feature must also work in the demo.
 - All content is end-to-end encrypted with post-quantum keys; [docs/SECURITY.md](../docs/SECURITY.md) is the design. Read it before changing `Security/`, `Auth/` or `LiveBackend`.
 - Profile data comes from Aegis (`AccountAPI`). The Aegis changes this needs (resource indicators, `/api/account`) live in the Aegis repo, not here.
-- Source: private repo `kyrofx/panoptes`, with CI and TestFlight/App Store release workflows (see [WORKFLOW.md](WORKFLOW.md)).
+- Source: public repo `kyrofx/panoptes` (MIT), with CI and TestFlight/App Store release workflows (see [WORKFLOW.md](WORKFLOW.md)). Never commit secrets, account or key IDs, or infrastructure hostnames beyond the public `kyro.dog` endpoints.
 - Aegis client: "KyroNET Panoptes" (public, first-party, 90-day refresh tokens). Signing comes from CI (`APPLE_TEAM_ID`); `DEVELOPMENT_TEAM` in project.yml stays empty.
 
 When you finish a piece of work, update the status in [FEATURES.md](FEATURES.md), add any decision to [DECISIONS.md](DECISIONS.md), and add any new pitfall to [GOTCHAS.md](GOTCHAS.md).

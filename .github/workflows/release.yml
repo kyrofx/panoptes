@@ -8,9 +8,9 @@
 #                      -> the same TestFlight step, and submit that build for
 #                         App Store review (environment `app-store`)
 #
-# Required reviewers on an environment only work in public repositories or on
-# GitHub Enterprise. In this private repository nothing waits for approval:
-# pushing a vX.Y.Z tag submits that build for review.
+# Pushing a vX.Y.Z tag submits that build for App Store review. To require an
+# approval first, add required reviewers to the `app-store` environment
+# (Settings > Environments); public repositories get this on any plan.
 #
 # Repository settings this workflow reads:
 #   vars.APPLE_TEAM_ID         10-character Apple Developer team ID
