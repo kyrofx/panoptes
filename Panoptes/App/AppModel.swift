@@ -51,6 +51,7 @@ final class AppModel {
             Task { await self?.account?.registerThisDevice(apnsToken: token) }
         }
         PushRegistrar.onRemoteNotification = { [weak self] info in await self?.handleRemotePush(info) }
+        trackLocationNeeds()
 
         // Start here, not from a view: when iOS relaunches the app in the background for a
         // place event or location update, no view appears, but monitoring must resume.
@@ -83,6 +84,7 @@ final class AppModel {
         let account = AccountStore(backend: backend)
         self.account = account
         let talk = TalkService(backend: backend, circles: store, location: location, isDemo: auth.isDemo)
+        talk.onPushTokenChange = { [weak self] in self?.registerDeviceInBackground() }
         self.talk = talk
         nearby = NearbyFinder(backend: backend, circles: store)
         device.onBatteryChange = { [weak self] in
@@ -99,7 +101,12 @@ final class AppModel {
         await store.start()
         safety.syncPreferences()
         await account.registerThisDevice()
-        if let circle = store.selectedCircle { await talk.setUpSystemChannel(circleName: circle.name) }
+        // The Talk channel is joined only while Panoptes is open (no Talk indicator while it's closed).
+        if UIApplication.shared.applicationState == .background {
+            await talk.leaveSystemChannel()
+        } else if let circle = store.selectedCircle {
+            await talk.joinSystemChannel(circleName: circle.name)
+        }
     }
 
     func endSession() async {
@@ -133,18 +140,39 @@ final class AppModel {
     }
 
     /// In the background only location keeps running (reported over HTTP); the WebSocket
-    /// and bus polling pause to save battery and data.
+    /// and bus polling pause to save battery and data, and the Talk channel is left.
     func scenePhaseChanged(_ phase: ScenePhase) {
         switch phase {
         case .background:
             history.flush()
             circles?.stop()
             transit.stopLiveUpdates()
+            location.appIsActive = false
+            if let talk { runInBackground("talk.leave") { await talk.leaveSystemChannel() } }
         case .active:
+            location.appIsActive = true
             Task { await circles?.start() }
             if map.showsBuses { transit.startLiveUpdates() }
+            if let talk, let circle = circles?.selectedCircle {
+                Task { await talk.joinSystemChannel(circleName: circle.name) }
+            }
         default:
             break
+        }
+    }
+
+    /// Tells the server this device's push tokens, finishing even if Panoptes is closing.
+    private func registerDeviceInBackground() {
+        guard let account else { return }
+        runInBackground("device.register") { await account.registerThisDevice() }
+    }
+
+    /// Runs `work` inside a background task, so it can finish after Panoptes leaves the screen.
+    private func runInBackground(_ name: String, _ work: @escaping () async -> Void) {
+        let task = BackgroundTask(name: name)
+        Task {
+            await work()
+            task.end()
         }
     }
 
@@ -153,8 +181,6 @@ final class AppModel {
     private func handle(_ fix: CLLocation) {
         // Transit: bus-ride detection, get-off reminders and parking memory see every fix.
         transit.handle(fix, activity: device.activity)
-        // Don't let iOS pause updates at a stop mid-trip: the get-off reminder and ride progress need them.
-        location.keepsUpdatesRunning = transit.currentRide != nil || transit.reminders.getOff != nil
         // While riding a detected Blacksburg Transit bus, record `.transit`, not CoreMotion's "automotive".
         let activity: MotionActivity = transit.currentRide != nil ? .transit : device.activity
         history.record(fix, activity: activity, batteryLevel: device.batteryLevel)
@@ -162,6 +188,24 @@ final class AppModel {
         comms?.locationChanged(fix)
         safety?.locationChanged(fix)
         weather.refreshIfNeeded(at: fix)
+    }
+
+    /// Keeps full-accuracy location running, also while Panoptes is closed and the phone is still,
+    /// whenever something needs every fix: a bus ride or get-off reminder (ride progress), SOS, a
+    /// shared ETA or monitored trip; and while driving. Re-evaluated whenever any of them changes,
+    /// not only on new fixes, since none arrive while updates are stopped.
+    private func trackLocationNeeds() {
+        let (needsEveryFix, isDriving) = withObservationTracking {
+            (
+                transit.currentRide != nil || transit.reminders.getOff != nil || safety?.isSOSActive == true
+                    || safety?.trip != nil || comms?.myETA != nil,
+                device.activity == .automotive
+            )
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.trackLocationNeeds() }
+        }
+        location.keepsUpdatesRunning = needsEveryFix
+        location.isDriving = isDriving
     }
 
     /// Server events CircleStore doesn't handle itself.
@@ -226,6 +270,8 @@ final class AppModel {
     }
 
     private func handle(_ event: GeofenceService.Event) {
+        // Leaving or reaching a place means moving: restart updates stopped while sitting still.
+        location.noteMovement()
         let context = container.mainContext
         let id = event.placeID
         guard let place = try? context.fetch(FetchDescriptor<SavedPlace>(predicate: #Predicate { $0.id == id })).first
@@ -250,5 +296,20 @@ final class AppModel {
     func syncGeofences() async {
         let places = (try? container.mainContext.fetch(FetchDescriptor<SavedPlace>())) ?? []
         await geofences.sync(places: places, near: location.location)
+    }
+}
+
+/// A UIKit background task that ends exactly once: when the work finishes or time runs out.
+private final class BackgroundTask {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

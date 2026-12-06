@@ -38,7 +38,7 @@
 	<key>NSContactsUsageDescription</key>
 	<string>Pick phone contacts to text during an SOS. Panoptes only reads the contacts you choose.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Allow Always so your circles see where you are, places can alert you on arrival and departure, and your history stays complete while Panoptes is closed.</string>
+	<string>Allow Always so your circles see where you are and places can alert you on arrival and departure while Panoptes is closed. Panoptes checks less often while you are still, to save battery.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Panoptes shows your location on the map and shares it with the circles you choose.</string>
 	<key>NSMicrophoneUsageDescription</key>

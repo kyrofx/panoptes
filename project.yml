@@ -51,7 +51,7 @@ targets:
           - remote-notification
           - push-to-talk
         NSLocationWhenInUseUsageDescription: "Panoptes shows your location on the map and shares it with the circles you choose."
-        NSLocationAlwaysAndWhenInUseUsageDescription: "Allow Always so your circles see where you are, places can alert you on arrival and departure, and your history stays complete while Panoptes is closed."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Allow Always so your circles see where you are and places can alert you on arrival and departure while Panoptes is closed. Panoptes checks less often while you are still, to save battery."
         NSMicrophoneUsageDescription: "Panoptes uses the microphone only while you hold Talk, to send your voice to the person or circle you chose."
         NSNearbyInteractionUsageDescription: "Panoptes uses Ultra Wideband to point you to a nearby friend who agreed to share with you."
         NSContactsUsageDescription: "Pick phone contacts to text during an SOS. Panoptes only reads the contacts you choose."

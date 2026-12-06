@@ -3,9 +3,9 @@ import Observation
 import UIKit
 
 /// Owns location authorization and the live update stream.
-/// Uses `CLLocationUpdate.liveUpdates`, which pauses itself while the device is still
-/// (adaptive tracking), with When In Use access, and CLLocationManager updates with Always
-/// access, so no location indicator shows while Panoptes is closed (see `Mode`).
+/// Uses `CLLocationUpdate.liveUpdates` with When In Use access, and CLLocationManager updates with
+/// Always access. Nothing shows in the status bar pill or Dynamic Island while Panoptes is closed,
+/// unless something like a bus ride or SOS needs updates with only When In Use (see `Mode`).
 @Observable
 final class LocationService: NSObject, CLLocationManagerDelegate {
     private(set) var authorization: CLAuthorizationStatus
@@ -81,31 +81,75 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     // MARK: Updates
 
     /// How updates are coming in.
-    /// - `live`: When In Use access. `CLLocationUpdate.liveUpdates` plus a background activity
-    ///   session, without which updates stop seconds after Panoptes leaves the screen. iOS shows
-    ///   the blue location pill while that session runs in the background, and that can't be avoided.
+    /// - `live`: When In Use access. `CLLocationUpdate.liveUpdates`, which stop when Panoptes leaves
+    ///   the screen. While `keepsUpdatesRunning` (a bus ride, SOS...) a background activity session
+    ///   keeps them running; iOS shows the blue location pill while it does, so it's held only then.
     /// - `standard`: Always access. CLLocationManager updates with background updates allowed and
-    ///   the indicator off, so nothing shows while Panoptes is closed. (liveUpdates without the
-    ///   session stop in the background even with Always.) Updates pause when the phone sits still;
-    ///   significant-change monitoring, or opening the app, starts them again.
+    ///   the indicator off. Best accuracy while Panoptes is open, `keepsUpdatesRunning` or driving;
+    ///   otherwise "balanced": about 100 m accuracy in 50 m steps (Wi-Fi and cell, little GPS),
+    ///   stopped after two minutes without movement (one on low power). Significant-change
+    ///   monitoring (about 500 m) and leaving or reaching a place start them again.
     private enum Mode { case off, live, standard }
 
-    /// Set while a bus ride or get-off reminder is active: standard updates don't pause
-    /// automatically then, since a pause only ends at a significant-change wakeup (~500 m later).
+    /// Set while something needs every fix (a bus ride or get-off reminder, SOS, a shared ETA or
+    /// trip; see AppModel): full-accuracy updates keep running, also while Panoptes is closed.
     @ObservationIgnored var keepsUpdatesRunning = false {
         didSet {
             guard keepsUpdatesRunning != oldValue else { return }
-            manager.pausesLocationUpdatesAutomatically = !keepsUpdatesRunning
-            if keepsUpdatesRunning { resumeIfPaused() }
+            applyProfile()
+        }
+    }
+
+    /// Set while CoreMotion says driving: full accuracy with Always access (friends follow the car,
+    /// and the parked spot needs a precise last fix). With When In Use it holds no background
+    /// session, so the pill doesn't show for every drive.
+    @ObservationIgnored var isDriving = false {
+        didSet {
+            guard isDriving != oldValue else { return }
+            applyProfile()
+        }
+    }
+
+    /// Whether Panoptes is on screen. Set from the scene phase; updates relax while it's closed.
+    @ObservationIgnored var appIsActive = true {
+        didSet {
+            guard appIsActive != oldValue else { return }
+            // A liveUpdates stream that ended while closed starts again on opening.
+            if appIsActive, wantsUpdates, mode == .off {
+                start()
+                return
+            }
+            applyProfile()
         }
     }
 
     @ObservationIgnored private var mode: Mode = .off
+    /// Standard updates are stopped because the phone sat still (significant-change monitoring stays on).
     @ObservationIgnored private var isPaused = false
     @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var activeObserver: NSObjectProtocol?
+    /// Full accuracy until then, for a fresh fix requested while closed.
+    @ObservationIgnored private var boostUntil = Date.distantPast
+    /// Where the phone last moved from, and when; the stillness check compares fixes with it.
+    @ObservationIgnored private var movementAnchor: CLLocation?
+    @ObservationIgnored private var lastMovement = Date.now
+    @ObservationIgnored private var stillnessTask: Task<Void, Never>?
+
+    /// Full accuracy: open, riding, driving, or answering a fresh-location request.
+    private var wantsFullAccuracy: Bool { appIsActive || keepsUpdatesRunning || isDriving || boostUntil > .now }
+
+    /// Low Power Mode, or 20% or less and not charging.
+    private static var isLowOnPower: Bool {
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return true }
+        let device = UIDevice.current
+        return device.isBatteryMonitoringEnabled && device.batteryState == .unplugged
+            && device.batteryLevel >= 0 && device.batteryLevel <= 0.2
+    }
+
+    /// How long without movement before closed-app updates stop.
+    private static var stillnessTimeout: TimeInterval { isLowOnPower ? 60 : 120 }
 
     func start() {
+        appIsActive = UIApplication.shared.applicationState != .background
         wantsUpdates = true
         guard canTrack else { return }
         let wanted: Mode = hasAlways ? .standard : .live
@@ -114,27 +158,21 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         mode = wanted
         isRunning = true
         generation += 1
+        lastMovement = .now
         serviceSession = CLServiceSession(authorization: .whenInUse)
 
         switch wanted {
         case .standard:
             manager.allowsBackgroundLocationUpdates = true
             manager.showsBackgroundLocationIndicator = false
-            manager.pausesLocationUpdatesAutomatically = !keepsUpdatesRunning
+            // Our own stillness check stops updates; iOS's automatic pause is slow to kick in.
+            manager.pausesLocationUpdatesAutomatically = false
             manager.activityType = .other
-            manager.desiredAccuracy = kCLLocationAccuracyBest
-            manager.distanceFilter = kCLDistanceFilterNone
+            applyProfile()
             manager.startUpdatingLocation()
             manager.startMonitoringSignificantLocationChanges()
-            if activeObserver == nil {
-                activeObserver = NotificationCenter.default.addObserver(
-                    forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.resumeIfPaused() }
-                }
-            }
         case .live:
-            backgroundSession = CLBackgroundActivitySession()
+            applyProfile()
             let generation = generation
             updatesTask = Task { [weak self] in
                 do {
@@ -165,6 +203,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private func stopUpdates() {
         updatesTask?.cancel()
         updatesTask = nil
+        stillnessTask?.cancel()
+        stillnessTask = nil
         manager.stopUpdatingLocation()
         backgroundSession?.invalidate()
         backgroundSession = nil
@@ -175,17 +215,93 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         isRunning = false
     }
 
+    /// Matches accuracy, the background session and the stillness check to the current state.
+    private func applyProfile() {
+        switch mode {
+        case .standard:
+            if wantsFullAccuracy {
+                manager.desiredAccuracy = kCLLocationAccuracyBest
+                manager.distanceFilter = kCLDistanceFilterNone
+                resume()
+            } else {
+                manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+                manager.distanceFilter = 50
+                scheduleStillnessCheck()
+            }
+        case .live:
+            // The session (and its pill) only while a ride needs updates with Panoptes closed.
+            // It has to start while Panoptes is open, which is when a get-off reminder is set.
+            if keepsUpdatesRunning {
+                if backgroundSession == nil { backgroundSession = CLBackgroundActivitySession() }
+            } else {
+                backgroundSession?.invalidate()
+                backgroundSession = nil
+            }
+        case .off:
+            break
+        }
+    }
+
+    /// Something outside location updates says the phone is moving (leaving or reaching a place):
+    /// start closed-app updates again.
+    func noteMovement() {
+        lastMovement = .now
+        movementAnchor = nil
+        guard mode == .standard, isPaused else { return }
+        resume()
+    }
+
+    private func resume() {
+        guard mode == .standard else { return }
+        if isPaused {
+            isPaused = false
+            isStationary = false
+            manager.startUpdatingLocation()
+        }
+        scheduleStillnessCheck()
+    }
+
+    /// Movement means leaving the last anchor by more than either fix's uncertainty (at least
+    /// 50 m), or a measured speed above walking pace.
+    private func noteFix(_ fix: CLLocation) {
+        guard fix.horizontalAccuracy >= 0 else { return }
+        guard let anchor = movementAnchor else {
+            movementAnchor = fix
+            return
+        }
+        if fix.distance(from: anchor) > max(50, fix.horizontalAccuracy, anchor.horizontalAccuracy) || fix.speed > 1.5 {
+            movementAnchor = fix
+            lastMovement = fix.timestamp
+        }
+    }
+
+    private func scheduleStillnessCheck() {
+        stillnessTask?.cancel()
+        stillnessTask = nil
+        guard mode == .standard, !isPaused, !wantsFullAccuracy else { return }
+        let wait = max(1, lastMovement.addingTimeInterval(Self.stillnessTimeout).timeIntervalSinceNow)
+        stillnessTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            self?.checkStillness()
+        }
+    }
+
+    private func checkStillness() {
+        guard mode == .standard, !isPaused, !wantsFullAccuracy else { return }
+        guard Date.now.timeIntervalSince(lastMovement) >= Self.stillnessTimeout else {
+            scheduleStillnessCheck()
+            return
+        }
+        isPaused = true
+        isStationary = true
+        manager.stopUpdatingLocation()
+    }
+
     private func deliver(_ fix: CLLocation) {
         if let last = location, fix.timestamp <= last.timestamp { return }
         location = fix
         onUpdate?(fix)
-    }
-
-    private func resumeIfPaused() {
-        guard mode == .standard, isPaused else { return }
-        isPaused = false
-        isStationary = false
-        manager.startUpdatingLocation()
     }
 
     /// A single fresh fix (no older than 10 s), used for "find my device" style requests, which can
@@ -193,9 +309,15 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     func requestFreshLocation(timeout: Duration = .seconds(15)) async -> CLLocation? {
         let requestedAt = Date.now
         if mode == .standard {
-            // Updates are already running (or paused): wait for the next one. liveUpdates wouldn't
-            // deliver here while closed, since no background activity session is held.
-            resumeIfPaused()
+            // Full accuracy until a fix arrives (restarting stopped updates), then back to the usual
+            // profile. liveUpdates wouldn't deliver here while closed, since no background activity
+            // session is held.
+            boostUntil = .now.addingTimeInterval(timeout / .seconds(1))
+            applyProfile()
+            defer {
+                boostUntil = .distantPast
+                applyProfile()
+            }
             let clock = ContinuousClock()
             let deadline = clock.now + timeout
             while clock.now < deadline {
@@ -225,19 +347,16 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        // Standard updates, and significant-change wakeups (which also restart paused updates).
+        // Standard updates, and significant-change wakeups while they're stopped.
         MainActor.assumeIsolated {
             guard mode == .standard else { return }
-            resumeIfPaused()
-            isStationary = false
-            for fix in locations { deliver(fix) }
-        }
-    }
-
-    nonisolated func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
-        MainActor.assumeIsolated {
-            isPaused = true
-            isStationary = true
+            let movedBefore = lastMovement
+            for fix in locations {
+                noteFix(fix)
+                deliver(fix)
+            }
+            // A wakeup restarts updates only if the phone really moved.
+            if isPaused, lastMovement > movedBefore { resume() }
         }
     }
 }

@@ -8,8 +8,8 @@ import UIKit
 ///
 /// Audio streams over the realtime socket as `talk_*` messages. With Apple's Push to Talk
 /// framework available (a real device with the entitlement, signed in to the server), the
-/// selected circle is also a system channel, so talking works from the Lock Screen and
-/// incoming audio arrives while the app is closed.
+/// selected circle is also a system channel while Panoptes is open. It's left when Panoptes
+/// closes, so iOS shows no Talk indicator then; the server sends a "talking" notification instead.
 @Observable
 final class TalkService {
     /// Who I'm talking to, while transmitting.
@@ -35,6 +35,11 @@ final class TalkService {
     @ObservationIgnored private var incomingSession: String?
     @ObservationIgnored private let heading = HeadingTracker()
     @ObservationIgnored private var ptt: PTTChannel?
+    @ObservationIgnored private var pttSetUp: Task<PTTChannel?, Never>?
+    /// Whether the system channel should be joined: only while Panoptes is open.
+    @ObservationIgnored private var wantsSystemChannel = false
+    /// Called when the Push to Talk token changes (new, or cleared on leaving), so the server learns it.
+    @ObservationIgnored var onPushTokenChange: (() -> Void)?
 
     init(backend: PanoptesBackend, circles: CircleStore, location: LocationService, isDemo: Bool) {
         self.backend = backend
@@ -45,32 +50,65 @@ final class TalkService {
 
     // MARK: System channel
 
-    /// Sets up Apple's Push to Talk channel for `circleName`. Silently does nothing where
-    /// the framework isn't available (simulator, demo, missing entitlement).
-    func setUpSystemChannel(circleName: String) async {
+    /// Joins Apple's Push to Talk channel for `circleName`, while Panoptes is open. Silently does
+    /// nothing where the framework isn't available (simulator, demo, missing entitlement).
+    func joinSystemChannel(circleName: String) async {
+        wantsSystemChannel = true
+        guard let channel = await systemChannel(), wantsSystemChannel, !isSystemChannelJoined else { return }
+        channel.join(name: circleName)
+    }
+
+    /// Leaves the system channel when Panoptes closes, so iOS shows no Talk indicator, and clears the
+    /// token so the server sends a notification instead. Waits for a conversation in progress to end.
+    /// Also leaves a channel iOS restored at a background launch (one joined before an update or crash).
+    func leaveSystemChannel() async {
+        wantsSystemChannel = false
+        if PushRegistrar.pttToken != nil {
+            PushRegistrar.pttToken = nil
+            onPushTokenChange?()
+        }
+        guard let channel = await systemChannel(), !wantsSystemChannel, !isBusy else { return }
+        channel.leave()
+    }
+
+    /// The channel manager, created once. iOS restores a previously joined channel while creating it.
+    private func systemChannel() async -> PTTChannel? {
         #if targetEnvironment(simulator)
-        return
+        return nil
         #else
-        guard !isDemo, ptt == nil else {
-            ptt?.join(name: circleName)
-            return
+        guard !isDemo else { return nil }
+        if let ptt { return ptt }
+        if let pttSetUp { return await pttSetUp.value }
+        let task = Task { () -> PTTChannel? in
+            let channel = PTTChannel { [weak self] event in
+                Task { @MainActor in self?.handle(event) }
+            }
+            do {
+                try await channel.setUp()
+                return channel
+            } catch {
+                return nil
+            }
         }
-        let channel = PTTChannel { [weak self] event in
-            Task { @MainActor in self?.handle(event) }
-        }
-        do {
-            try await channel.setUp()
-            ptt = channel
-            channel.join(name: circleName)
-        } catch {
-            ptt = nil
-        }
+        pttSetUp = task
+        let channel = await task.value
+        ptt = channel
+        pttSetUp = nil
+        return channel
         #endif
+    }
+
+    /// Leaves the channel once a conversation ends, if Panoptes closed during it.
+    private func leaveSystemChannelIfClosed() {
+        guard !wantsSystemChannel, isSystemChannelJoined, !isBusy else { return }
+        ptt?.leave()
     }
 
     private func handle(_ event: PTTChannel.Event) {
         switch event {
-        case .joined: isSystemChannelJoined = true
+        case .joined:
+            isSystemChannelJoined = true
+            leaveSystemChannelIfClosed()
         case .left: isSystemChannelJoined = false
         case .beginTransmitting:
             // From the system UI or our own request: talk to the selected circle unless a target is pending.
@@ -86,7 +124,9 @@ final class TalkService {
         case .audioDeactivated:
             stopCapture()
         case .pushToken(let token):
+            guard wantsSystemChannel, token != PushRegistrar.pttToken else { return }
             PushRegistrar.pttToken = token
+            onPushTokenChange?()
         case .incoming(let session, let from):
             incomingSession = session
             speakerID = from
@@ -137,6 +177,7 @@ final class TalkService {
         outgoing = nil
         pendingTarget = nil
         transmittingTo = nil
+        leaveSystemChannelIfClosed()
     }
 
     private func startCapture() {
@@ -232,6 +273,7 @@ final class TalkService {
         speakerID = nil
         heading.stop()
         ptt?.setActiveSpeaker(nil)
+        leaveSystemChannelIfClosed()
     }
 
     private func preparePlayback(from userID: String) {

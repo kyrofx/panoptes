@@ -6,7 +6,7 @@ enum PushRegistrar {
         get { UserDefaults.standard.string(forKey: "push.apnsToken") }
         set { UserDefaults.standard.set(newValue, forKey: "push.apnsToken") }
     }
-    /// Push to Talk token, set by TalkService once a channel is joined.
+    /// Push to Talk token, set by TalkService once a channel is joined and cleared when it leaves.
     static var pttToken: String? {
         get { UserDefaults.standard.string(forKey: "push.pttToken") }
         set { UserDefaults.standard.set(newValue, forKey: "push.pttToken") }

@@ -68,4 +68,14 @@ struct RideProgressTests {
         let later = then.addingTimeInterval(31 * 60)
         #expect(TransitReminders.isDone(notified(approached: nil, at: then), distance: 900, now: later))
     }
+
+    @Test func remindersThatNeverFireExpireAfterNinetyMinutes() {
+        let then = Date(timeIntervalSince1970: 1_000_000)
+        let waiting = GetOffReminder(
+            stopID: "D", stopName: "Squires", routeID: "HDG", previousStopID: "C", createdAt: then, isArmed: true)
+        #expect(!TransitReminders.isExpired(waiting, now: then.addingTimeInterval(89 * 60)))
+        #expect(TransitReminders.isExpired(waiting, now: then.addingTimeInterval(91 * 60)))
+        // Once it has notified, the ride's own end (or isDone) clears it instead.
+        #expect(!TransitReminders.isExpired(notified(approached: nil, at: then), now: then.addingTimeInterval(91 * 60)))
+    }
 }

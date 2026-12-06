@@ -17,7 +17,7 @@ Two constraints from the owner apply throughout:
 
 | Feature | Owner's description | Status | Notes |
 |---|---|---|---|
-| Live location | Real-time position, direction, speed and elevation | Done | `LocationService`: CLLocationManager standard updates with Always access (no location pill while closed), `CLLocationUpdate.liveUpdates` plus a background activity session with only When In Use (iOS shows the pill then). Member detail shows speed, heading, elevation, floor |
+| Live location | Real-time position, direction, speed and elevation | Done | `LocationService`: CLLocationManager standard updates with Always access (no location pill while closed), `CLLocationUpdate.liveUpdates` with only When In Use, which stop when Panoptes closes (a background activity session, and its pill, only during a bus ride, SOS or a shared ETA or trip). Member detail shows speed, heading, elevation, floor |
 | Location display | Find My-style dot that shows GPS error | Done | `MemberLocationContent` + `LocationFixStyle`: blue dot with white ring and a translucent circle as wide as `horizontalAccuracy`. Up to 20 m precise (circle only above 10 m), 20–150 m estimated, above 150 m (or Precise Location off) an area with no dot. Gray after 15 min, labeled Precise / Estimated / Approximate / Last known on member detail |
 | Private circles | Independent friend, family and roommate groups | Done | `CircleStore`, invites by 6-character code or link |
 | Location history | Historical routes and visited locations | Done | Routes are recorded (`HistoryRecorder`). Visits come from the movement timeline (Me → History → Timeline) and Search History |
@@ -37,7 +37,7 @@ Two constraints from the owner apply throughout:
 
 | Feature | Owner's description | Status | Notes |
 |---|---|---|---|
-| Walkie-talkie | Individual or circle-wide push-to-talk | Partial, needs server | `TalkService` + `PTTChannel` (PushToTalk framework, Lock Screen talk/receive on device). Hold to Talk on member detail and the circle section. Audio: 16 kHz mono PCM over the socket (`talk_*`). Demo mode replies with spoken text. PushToTalk doesn't run in the simulator, so the system channel is device-only |
+| Walkie-talkie | Individual or circle-wide push-to-talk | Partial, needs server | `TalkService` + `PTTChannel` (PushToTalk framework system channel, joined only while Panoptes is open; while closed, the server sends an "X is talking" notification). Hold to Talk on member detail and the circle section. Audio: 16 kHz mono PCM over the socket (`talk_*`). Demo mode replies with spoken text. PushToTalk doesn't run in the simulator, so the system channel is device-only |
 | Proximity voice | Optional voice with nearby friends | Planned | Builds on walkie-talkie: a "Nearby" target that sends to circle members within a radius |
 | Spatial audio | Distance and direction-based voice attenuation | Done | Incoming talk plays through AVAudioEnvironmentNode (HRTFHQ), placed at the speaker's bearing relative to your heading and pushed farther away with real distance (about −3 dB at 500 m, −14 dB at 3 km and beyond, so far friends stay audible). Best with headphones |
 | Location pings | Send a specific location to another user | Done, needs server | Send a Location (People tab circle section, member detail): My Location, saved places, people, Maps search. Pings show on the map for an hour (orange) with a notification |
@@ -81,7 +81,7 @@ Two constraints from the owner apply throughout:
 | Schedule-aware routing | Use calendar events to calculate departure times | Planned | EventKit; new permission, ask first |
 | Location-based search | Search historical visits by date, place or activity | Done | Me → Search History (`.searchable`): dates, place names, cities, activities ("flight", "driving christiansburg") |
 | Floor-level positioning | Estimate building floor where data allows | Partial | Floor is recorded and shown when CoreLocation provides it |
-| Adaptive tracking | Adjust update frequency to movement and battery | Partial | liveUpdates pauses when still; publishing is throttled. Battery-aware tiers still to do |
+| Adaptive tracking | Adjust update frequency to movement and battery | Done | While closed (Always): ~100 m accuracy in 50 m steps, stopped after 2 min without movement (1 min on low power), restarted by significant-change wakeups that show movement and by place events. Full accuracy while open, riding, in SOS, sharing an ETA or trip, or driving (`AppModel.trackLocationNeeds`). Publishing is throttled |
 
 ## 5. Safety and device monitoring
 

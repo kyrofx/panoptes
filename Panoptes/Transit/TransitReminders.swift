@@ -62,6 +62,9 @@ final class TransitReminders {
     nonisolated static let passedDistance: CLLocationDistance = 500
     /// ...or this long after notifying, whatever happened.
     nonisolated static let notifiedLifetime: TimeInterval = 30 * 60
+    /// A reminder that never fired is forgotten after this long (no bus taken). Until then it keeps
+    /// full-accuracy location running, also while Panoptes is closed.
+    nonisolated static let unnotifiedLifetime: TimeInterval = 90 * 60
     /// Spare time added to the walk before a departure.
     static let leaveBuffer: TimeInterval = 120
 
@@ -70,7 +73,7 @@ final class TransitReminders {
 
     init() {
         // Forget reminders that can no longer fire.
-        if let getOff, getOff.createdAt.timeIntervalSinceNow < -3 * 3600 { self.getOff = nil }
+        if let getOff, Self.isExpired(getOff) { self.getOff = nil }
         departures.removeAll { $0.departure.timeIntervalSinceNow < -60 }
     }
 
@@ -96,11 +99,12 @@ final class TransitReminders {
 
     /// Checks a fix against the get-off reminder and notifies once.
     func checkGetOff(_ fix: CLLocation, stops: [String: BTStop]) {
-        guard var reminder = getOff, let stop = stops[reminder.stopID] else { return }
-        if reminder.createdAt.timeIntervalSinceNow < -3 * 3600 {
+        guard var reminder = getOff else { return }
+        if Self.isExpired(reminder) {
             getOff = nil
             return
         }
+        guard let stop = stops[reminder.stopID] else { return }
         guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 100 else { return }
         let distance = fix.distance(from: stop.location)
         if reminder.notifiedAt != nil {
@@ -131,6 +135,13 @@ final class TransitReminders {
         }
 
         notifyGetOff()
+    }
+
+    /// Whether a reminder can no longer fire: it never did within `unnotifiedLifetime`, or it's older
+    /// than three hours.
+    nonisolated static func isExpired(_ reminder: GetOffReminder, now: Date = .now) -> Bool {
+        let age = now.timeIntervalSince(reminder.createdAt)
+        return age > 3 * 3600 || (reminder.notifiedAt == nil && age > unnotifiedLifetime)
     }
 
     /// Whether a reminder that already notified has done its job, `distance` meters from its stop.
